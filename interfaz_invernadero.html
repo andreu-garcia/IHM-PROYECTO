@@ -129,13 +129,20 @@
     border: 4px solid #1e293b;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   }
-  body.platform-oficina .stage { padding: 0; }
+  body.platform-oficina .stage { padding: 0; height: calc(100vh - 42px); min-height: 0; }
   body.platform-oficina .app-shell {
     width: 100%;
     max-width: 1920px;
-    min-height: calc(100vh - 42px);
+    height: 100%;
+    min-height: 0;
     border: none;
     border-radius: 0;
+  }
+  body.platform-oficina .main-area {
+    display: flex;
+    flex-direction: column;
+    padding: 14px 18px;
+    gap: 12px;
   }
 
   /* ==================== C-00: BARRA PERSISTENTE ==================== */
@@ -807,6 +814,228 @@
   .gh-foot .btn { flex: 1; }
   body.platform-caseta .gh-foot .btn { min-height: 54px; font-size: 14.5px; }
 
+  /* ==================== COMPONENTES EXCLUSIVOS DE OFICINA (1920x1080 FULL-HEIGHT) ==================== */
+  .oficina-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: var(--shadow-sm);
+  }
+  .kpi-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .kpi-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    margin-top: 2px;
+  }
+  .kpi-sub {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+
+  body.platform-oficina .c01-grid {
+    flex: 0 0 auto;
+  }
+
+  /* Sparkline y barra térmica en tarjetas de Oficina */
+  .oficina-range-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .oficina-range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  .oficina-range-bar {
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    position: relative;
+    overflow: hidden;
+  }
+  .oficina-range-safe {
+    position: absolute;
+    top: 0; bottom: 0;
+    background: #bbf7d0;
+  }
+  .oficina-range-dot {
+    position: absolute;
+    top: -2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: 2px solid #ffffff;
+    transform: translateX(-50%);
+    box-shadow: 0 0 0 1px var(--primary);
+  }
+  .oficina-range-dot.crit { background: var(--crit); box-shadow: 0 0 0 1px var(--crit); }
+  .oficina-range-dot.warn { background: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+
+  .oficina-spark-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+  }
+  .oficina-spark-lbl {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  /* Dock inferior de C-01 Oficina (ocupa hasta el borde inferior de 1920x1080) */
+  .oficina-bottom-dock {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+    flex: 1;
+    min-height: 220px;
+  }
+  .dock-panel {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: var(--shadow-sm);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .dock-scroll {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  /* Full-height en C-02, C-03, C-04 y C-05 para Oficina */
+  body.platform-oficina .c02-layout,
+  body.platform-oficina .c03-layout,
+  body.platform-oficina .c04-body,
+  body.platform-oficina .c05-grid {
+    flex: 1;
+    min-height: 0;
+  }
+  body.platform-oficina .c03-layout .panel-box,
+  body.platform-oficina .c04-body .panel-box,
+  body.platform-oficina .c02-layout .panel-box,
+  body.platform-oficina .c05-grid .panel-box {
+    max-height: none;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  body.platform-oficina .riego-folder {
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Estadísticas resumen en C-04 Oficina */
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .stat-mini {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+  }
+  .stat-mini .k { font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+  .stat-mini .v { font-size: 14px; font-weight: 800; color: var(--text); margin-top: 2px; }
+
+  /* Línea temporal 24h de riego (visualización de no solapamiento en C-05 Oficina) */
+  .timeline-24h {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+  }
+  .tl-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .tl-track {
+    position: relative;
+    height: 22px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .tl-block {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    border-radius: 3px;
+    min-width: 6px;
+  }
+  .tl-hours {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .audit-filters {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .filter-chip {
+    padding: 4px 9px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 700;
+    font-family: var(--font);
+    cursor: pointer;
+  }
+  .filter-chip.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+
   .c01-summary-strip {
     margin-top: 14px; padding: 12px 16px;
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
@@ -1098,6 +1327,7 @@ function defaultState() {
     view: "c01",
     selectedGh: 1,
     showCasetaHistory: false,
+    auditFilter: "all",
     trendRange: "24h",
     trendVars: { humNorte: true, humSur: true, radiacion: true, tempInt: true, tempExt: false },
     audioEnabled: true,
@@ -1669,6 +1899,11 @@ function togglePauseSectorProgram(ghId, sectorId) {
   saveState(); renderAll();
 }
 
+function setAuditFilter(f) {
+  state.auditFilter = f;
+  renderMain();
+}
+
 function setPumpHOA(ghId, choice) {
   const gh = state.greenhouses.find(g => g.id === ghId);
   const bomba = gh.actuators.bomba;
@@ -1676,25 +1911,40 @@ function setPumpHOA(ghId, choice) {
     showToast("No se puede poner en marcha: bomba averiada");
     return;
   }
-  if (choice === "off") {
-    bomba.mode = "manual";
-    bomba.on = false;
-    gh.sectors.forEach(s => { s.valveOpen = false; });
-    addEvent(ghId, "Bomba", "info", `Bomba de riego parada manualmente en ${gh.name}.`);
-    showToast(`${gh.name}: bomba parada`);
-  } else if (choice === "auto") {
-    bomba.mode = "auto";
-    bomba.on = gh.sectors.some(s => s.valveOpen);
-    addEvent(ghId, "Bomba", "info", `Bomba de riego en modo Automático en ${gh.name}.`);
-    showToast(`${gh.name}: bomba en automático`);
-  } else if (choice === "on") {
-    bomba.mode = "manual";
-    bomba.on = true;
-    addEvent(ghId, "Bomba", "info", `Bomba de riego puesta en marcha manualmente en ${gh.name}.`);
-    showToast(`${gh.name}: bomba en marcha (manual)`);
-  }
-  saveState();
-  renderAll();
+  const exec = () => {
+    if (choice === "off") {
+      bomba.mode = "manual";
+      bomba.on = false;
+      gh.sectors.forEach(s => { s.valveOpen = false; });
+      addEvent(ghId, "Bomba", "info", `Bomba de riego parada manualmente en ${gh.name} (${state.platform === "oficina" ? "Oficina" : "Caseta"}).`);
+      showToast(`${gh.name}: bomba parada`);
+    } else if (choice === "auto") {
+      bomba.mode = "auto";
+      bomba.on = gh.sectors.some(s => s.valveOpen);
+      addEvent(ghId, "Bomba", "info", `Bomba de riego en modo Automático en ${gh.name}.`);
+      showToast(`${gh.name}: bomba en automático`);
+    } else if (choice === "on") {
+      bomba.mode = "manual";
+      bomba.on = true;
+      addEvent(ghId, "Bomba", "info", `Bomba de riego puesta en marcha manualmente en ${gh.name} (${state.platform === "oficina" ? "Oficina" : "Caseta"}).`);
+      showToast(`${gh.name}: bomba en marcha (manual)`);
+    }
+    saveState();
+    renderAll();
+  };
+
+  if (state.platform === "oficina") {
+    const label = choice === "off" ? "Parada manual" : choice === "on" ? "En marcha (manual)" : "Automático";
+    openModal({
+      icon: ICONS.shield,
+      title: "Confirmación remota de bomba de riego",
+      message: `Va a cambiar la <strong>Bomba de riego</strong> de <strong>${gh.name} (${gh.crop})</strong> a <strong>${label}</strong>.`,
+      summaryHtml: "Compruebe que la maniobra remota sobre el sistema de riego es segura antes de confirmar.",
+      confirmLabel: `Confirmar: ${label}`,
+      confirmClass: choice === "off" ? "btn-danger" : choice === "on" ? "btn-warn" : "btn-primary",
+      onConfirm: exec
+    });
+  } else exec();
 }
 
 /* ==================== RENDER C-00 ==================== */
@@ -1904,7 +2154,7 @@ function renderC01() {
       `;
     }
 
-    // OFICINA: vista completa con todos los parámetros y actuadores
+    // OFICINA: tarjeta técnica completa con barra de rango térmico y sparkline 24h
     const tempBlockOficina = gh.tempValid
       ? `<div class="gh-temp-row">
            <div class="gh-temp-main">
@@ -1920,6 +2170,40 @@ function renderC01() {
            <div class="sensor-nodata-last">Última lectura: <strong>${gh.lastValidTemp.toFixed(1)} °C</strong> (${gh.lastValidTempTime})</div>
          </div>`;
 
+    // Barra de posición térmica respecto a consignas (0..40 °C)
+    const minP = Math.max(0, Math.min(100, (gh.setpoints.minHeatTemp / 40) * 100));
+    const maxP = Math.max(0, Math.min(100, (gh.setpoints.ventOpenTemp / 40) * 100));
+    const curP = Math.max(2, Math.min(98, ((gh.tempValid ? gh.temp : gh.lastValidTemp) / 40) * 100));
+    const rangeGauge = `
+      <div class="oficina-range-wrap">
+        <div class="oficina-range-labels">
+          <span>Calef. ${gh.setpoints.minHeatTemp} °C</span>
+          <span>Rango óptimo</span>
+          <span>Vent. ${gh.setpoints.ventOpenTemp} °C</span>
+        </div>
+        <div class="oficina-range-bar">
+          <div class="oficina-range-safe" style="left:${minP}%;width:${Math.max(4, maxP - minP)}%"></div>
+          ${gh.tempValid ? `<div class="oficina-range-dot ${st.cls === "crit" ? "crit" : st.cls === "warn" ? "warn" : ""}" style="left:${curP}%"></div>` : ""}
+        </div>
+      </div>
+    `;
+
+    // Mini sparkline 24h de humedad suelo N/S
+    const spSeries = buildSeriesData(gh.id, "24h");
+    const spPath = (key, col) => {
+      const pts = spSeries.map((pt, idx) => `${((idx / (spSeries.length - 1)) * 180).toFixed(1)},${(26 - (pt[key] / 100) * 24).toFixed(1)}`).join(" ");
+      return `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>`;
+    };
+    const sparkHtml = `
+      <div class="oficina-spark-row" title="Evolución de humedad del suelo (24 h): Norte (verde) vs Sur (rojo)">
+        <span class="oficina-spark-lbl">Suelo 24 h (N / S)</span>
+        <svg viewBox="0 0 180 28" style="width:160px;height:24px;display:block">
+          ${spPath("humNorte", "#15803d")}
+          ${spPath("humSur", "#b91c1c")}
+        </svg>
+      </div>
+    `;
+
     const acts = Object.entries(gh.actuators).map(([k, a]) => {
       const isFault = (k === "bomba" && gh.pumpFault);
       const cls = isFault ? "fault" : a.mode === "manual" ? "manual" : a.on ? "on" : "";
@@ -1933,7 +2217,7 @@ function renderC01() {
         <div class="gh-head">
           <div>
             <div class="gh-title">${gh.name}</div>
-            <div class="gh-crop">Cultivo: ${gh.crop}</div>
+            <div class="gh-crop">Cultivo: ${gh.crop} · Radiación ${gh.radiation} W/m²</div>
           </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
             <span class="badge ${st.badge}"><span class="status-dot ${st.dot}"></span>${st.text}</span>
@@ -1942,33 +2226,137 @@ function renderC01() {
         </div>
         <div class="gh-body">
           ${tempBlockOficina}
+          ${rangeGauge}
           <div class="gh-metrics">
             <div class="metric-mini"><div class="lbl">Humedad aire</div><div class="val">${gh.humidity} %</div></div>
             <div class="metric-mini"><div class="lbl">Último riego</div><div class="val">${lastIrr}</div></div>
             <div class="metric-mini"><div class="lbl">Suelo Norte</div><div class="val">${gh.sectors[0].soilHumidity} %</div></div>
             <div class="metric-mini"><div class="lbl">Suelo Sur</div><div class="val" style="${gh.sectors[1].soilHumidity < 56 ? "color:var(--warn)" : ""}">${gh.sectors[1].soilHumidity} %</div></div>
           </div>
+          ${sparkHtml}
           <div class="act-grid-mini">${acts}</div>
         </div>
         <div class="gh-foot">
-          <button class="btn btn-primary" onclick="navigate('c02', ${gh.id})">Detalle y control</button>
-          <button class="btn" onclick="navigate('c04', ${gh.id})">Tendencias</button>
+          <button class="btn btn-sm btn-primary" onclick="navigate('c02', ${gh.id})">Control</button>
+          <button class="btn btn-sm" onclick="navigate('c04', ${gh.id})">Tendencias</button>
+          <button class="btn btn-sm" onclick="navigate('c05', ${gh.id})">Programar</button>
         </div>
       </section>
     `;
   }).join("");
 
-  const oficinaStrip = !isCaseta ? `
-    <div class="card c01-summary-strip">
-      <div><strong>Estación de oficina</strong> · 3 invernaderos · 6 sectores de riego · Histórico local activo.</div>
-      <div style="display:flex;gap:8px">
-        <button class="btn btn-sm" onclick="navigate('c04', 1)">Tendencias 24 h (Inv. 1)</button>
-        <button class="btn btn-sm btn-primary" onclick="navigate('c05', 1)">Programación y consignas</button>
+  if (isCaseta) {
+    return `<div class="c01-grid">${cards}</div>`;
+  }
+
+  // OFICINA: KPIs superiores + 3 tarjetas + Dock inferior que llena toda la altura 1920x1080
+  const activeAlarms = getSortedActiveAlarms();
+  const manuals = getManualActuators();
+  const avgSoil = Math.round(
+    state.greenhouses.flatMap(g => g.sectors).reduce((s, x) => s + x.soilHumidity, 0) / 6
+  );
+  const totalCycles = state.greenhouses.flatMap(g => g.sectors).reduce((s, x) => s + x.cycles.length, 0);
+
+  const kpisHtml = `
+    <div class="oficina-kpis">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-lbl">Estado de la explotación</div>
+          <div class="kpi-val" style="color:${activeAlarms.length ? "var(--crit)" : "var(--ok)"}">
+            ${activeAlarms.length ? `${activeAlarms.length} alarma${activeAlarms.length > 1 ? "s" : ""} activa${activeAlarms.length > 1 ? "s" : ""}` : "3 / 3 Operativos"}
+          </div>
+          <div class="kpi-sub">Tomate (Inv. 1–2) · Pimiento (Inv. 3)</div>
+        </div>
+        <span class="badge ${activeAlarms.length ? "badge-crit" : "badge-ok"}">${activeAlarms.length ? "Atención" : "Normal"}</span>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-lbl">Clima exterior</div>
+          <div class="kpi-val">${state.exterior.temp.toFixed(1)} °C · ${state.exterior.humidity}%</div>
+          <div class="kpi-sub">Radiación solar: ${Math.round(state.exterior.radiation)} W/m²</div>
+        </div>
+        <span class="badge badge-neutral">Referencia</span>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-lbl">Riego y humedad del suelo</div>
+          <div class="kpi-val">${avgSoil} % media</div>
+          <div class="kpi-sub">6 sectores · ${totalCycles} ciclos programados hoy</div>
+        </div>
+        <button class="btn btn-sm" onclick="navigate('c05', 1)">Programas</button>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-lbl">Control de actuadores</div>
+          <div class="kpi-val" style="color:${manuals.length ? "var(--manual)" : "var(--text)"}">
+            ${manuals.length ? `${manuals.length} en Manual` : "100% Automático"}
+          </div>
+          <div class="kpi-sub">${manuals.length ? "Requiere seguimiento" : "Sin anulaciones manuales"}</div>
+        </div>
+        <span class="badge ${manuals.length ? "badge-manual" : "badge-neutral"}">${manuals.length ? "Manual" : "Auto"}</span>
       </div>
     </div>
-  ` : "";
+  `;
 
-  return `<div class="c01-grid">${cards}</div>${oficinaStrip}`;
+  const recentRows = state.auditLog.slice(0, 10).map(ev => {
+    const bCls = ev.severity === "crit" ? "badge-crit" : ev.severity === "warn" ? "badge-warn" : ev.severity === "sensor" ? "badge-sensor" : "badge-neutral";
+    return `
+      <tr>
+        <td style="white-space:nowrap;font-weight:600">${ev.time}</td>
+        <td style="white-space:nowrap">Inv. ${ev.ghId}</td>
+        <td><span class="badge ${bCls}">${ev.type}</span></td>
+        <td>${ev.desc}</td>
+      </tr>
+    `;
+  }).join("");
+
+  const scheduleRows = state.greenhouses.flatMap(g =>
+    g.sectors.map(sec => {
+      const nextStr = sec.cycles.length
+        ? sec.cycles.map(c => `${c.start} (${c.duration}m, <${c.maxHum}%)`).join(" · ")
+        : "Sin ciclos";
+      return `
+        <tr>
+          <td style="white-space:nowrap;font-weight:700">Inv. ${g.id} · ${sec.id}</td>
+          <td style="white-space:nowrap;font-weight:700;${sec.soilHumidity < 56 ? "color:var(--warn)" : ""}">${sec.soilHumidity}%</td>
+          <td>${nextStr}</td>
+          <td><span class="badge ${sec.programPaused ? "badge-warn" : "badge-ok"}">${sec.programPaused ? "Pausado" : "Activo"}</span></td>
+        </tr>
+      `;
+    })
+  ).join("");
+
+  const bottomDock = `
+    <div class="oficina-bottom-dock">
+      <div class="dock-panel">
+        <div class="panel-title">
+          <span>Actividad e incidencias recientes</span>
+          <button class="btn btn-sm" onclick="navigate('c03')">Ver auditoría completa ${ICONS.arrowRight}</button>
+        </div>
+        <div class="dock-scroll">
+          <table class="audit-table">
+            <thead><tr><th>Fecha / Hora</th><th>Recinto</th><th>Tipo</th><th>Detalle</th></tr></thead>
+            <tbody>${recentRows}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="dock-panel">
+        <div class="panel-title">
+          <span>Programación de riego vigente (6 sectores)</span>
+          <button class="btn btn-sm btn-primary" onclick="navigate('c05', 1)">Editar programas ${ICONS.arrowRight}</button>
+        </div>
+        <div class="dock-scroll">
+          <table class="audit-table">
+            <thead><tr><th>Sector</th><th>Suelo</th><th>Ciclos programados</th><th>Estado</th></tr></thead>
+            <tbody>${scheduleRows}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+
+  return `${kpisHtml}<div class="c01-grid">${cards}</div>${bottomDock}`;
 }
 
 /* -------------------- C-02: DETALLE Y CONTROL MANUAL -------------------- */
@@ -2033,15 +2421,35 @@ function renderC02() {
 
   const actuatorsHtml = Object.entries(gh.actuators).map(([key, act]) => {
     const isFault = (key === "bomba" && gh.pumpFault);
-    const rowCls = isFault ? "is-fault" : act.mode === "manual" ? "is-manual" : "";
-    const dotCls = isFault ? "dot-crit" : act.on ? "dot-on" : "dot-off";
-    const statusTxt = isFault ? "Averiada" : (act.on ? act.onText : act.offText);
+    if (key === "bomba") {
+      const hoa = act.mode === "auto" ? "auto" : (act.on ? "on" : "off");
+      const statusTxt = isFault ? "Averiada (sin impulsión)" : hoa === "on" ? "En marcha (manual)" : hoa === "off" ? "Parada (bloqueo manual)" : act.on ? "Impulsando agua (Auto)" : "En espera (Auto)";
+      return `
+        <div class="actuator-row ${isFault ? "is-fault" : hoa !== "auto" ? "is-manual" : ""}">
+          <div class="act-info">
+            <div class="act-name">${act.label}</div>
+            <div class="act-state">
+              <span class="status-dot ${isFault ? "dot-crit" : act.on ? "dot-on" : "dot-off"}"></span>
+              <span>${statusTxt}</span>
+            </div>
+          </div>
+          <div class="pump-hoa" style="min-width:280px" role="group" aria-label="Control de bomba de riego">
+            <button class="pump-hoa-btn ${hoa === "off" ? "active-off" : ""}" style="min-height:38px" onclick="setPumpHOA(${gh.id}, 'off')">Parada</button>
+            <button class="pump-hoa-btn ${hoa === "auto" ? "active-auto" : ""}" style="min-height:38px" onclick="setPumpHOA(${gh.id}, 'auto')">Automático</button>
+            <button class="pump-hoa-btn ${hoa === "on" ? "active-on" : ""}" style="min-height:38px" onclick="setPumpHOA(${gh.id}, 'on')" ${isFault ? "disabled" : ""}>En marcha</button>
+          </div>
+        </div>
+      `;
+    }
+    const rowCls = act.mode === "manual" ? "is-manual" : "";
+    const dotCls = act.on ? "dot-on" : "dot-off";
+    const statusTxt = act.on ? act.onText : act.offText;
     const btnVerb = act.on ? act.offVerb : act.onVerb;
 
     return `
       <div class="actuator-row ${rowCls}">
         <div class="act-info">
-          <div class="act-name">${isCaseta ? act.label.split(" ")[0] : act.label}</div>
+          <div class="act-name">${act.label}</div>
           <div class="act-state">
             <span class="status-dot ${dotCls}"></span>
             <span>${statusTxt}</span>
@@ -2053,12 +2461,17 @@ function renderC02() {
             <button class="seg-btn ${act.mode === "auto" ? "active-auto" : ""}" onclick="requestActuatorMode(${gh.id}, '${key}', 'auto')">Auto</button>
             <button class="seg-btn ${act.mode === "manual" ? "active-manual" : ""}" onclick="requestActuatorMode(${gh.id}, '${key}', 'manual')">Manual</button>
           </div>
-          <button class="btn btn-sm ${act.on ? "btn-danger" : "btn-primary"}" onclick="requestActuatorToggle(${gh.id}, '${key}')" ${isFault ? "disabled" : ""}>
+          <button class="btn btn-sm ${act.on ? "btn-danger" : "btn-primary"}" onclick="requestActuatorToggle(${gh.id}, '${key}')">
             ${btnVerb}
           </button>
         </div>
       </div>
     `;
+  }).join("");
+
+  const ghRecentRows = state.auditLog.filter(e => e.ghId === gh.id).slice(0, 8).map(ev => {
+    const bCls = ev.severity === "crit" ? "badge-crit" : ev.severity === "warn" ? "badge-warn" : ev.severity === "sensor" ? "badge-sensor" : "badge-neutral";
+    return `<tr><td style="white-space:nowrap;font-weight:600">${ev.time}</td><td><span class="badge ${bCls}">${ev.type}</span></td><td>${ev.desc}</td></tr>`;
   }).join("");
 
   return `
@@ -2096,8 +2509,15 @@ function renderC02() {
       </div>
 
       <div class="panel-box">
-        <div class="panel-title"><span>Equipos</span><span class="panel-sub">Automático o Manual</span></div>
+        <div class="panel-title"><span>Equipos</span><span class="panel-sub">Automático o Manual (confirmación remota activa)</span></div>
         <div class="actuator-list">${actuatorsHtml}</div>
+        <div class="panel-title" style="margin-top:8px"><span>Actividad reciente — ${gh.name}</span></div>
+        <div style="flex:1;overflow-y:auto;min-height:110px">
+          <table class="audit-table">
+            <thead><tr><th>Hora</th><th>Tipo</th><th>Detalle</th></tr></thead>
+            <tbody>${ghRecentRows || '<tr><td colspan="3">Sin actividad reciente en este invernadero.</td></tr>'}</tbody>
+          </table>
+        </div>
       </div>
     </div>
   `;
@@ -2147,7 +2567,14 @@ function renderC03() {
         `;
       }).join("");
 
-  const logRows = state.auditLog.slice(0, isCaseta ? 8 : 20).map(ev => {
+  const filteredLog = state.auditLog.filter(ev => {
+    const f = state.auditFilter || "all";
+    if (f === "all") return true;
+    if (f === "alarms") return ev.type === "Alarma" || ev.type === "Pre-alerta" || ev.type === "Acuse";
+    return String(ev.ghId) === f;
+  });
+
+  const logRows = filteredLog.slice(0, isCaseta ? 8 : 40).map(ev => {
     const bCls = ev.severity === "crit" ? "badge-crit" : ev.severity === "warn" ? "badge-warn" : ev.severity === "sensor" ? "badge-sensor" : "badge-neutral";
     return `
       <tr>
@@ -2182,18 +2609,30 @@ function renderC03() {
     `;
   }
 
+  const af = state.auditFilter || "all";
   return `
     <div class="c03-layout">
       <div class="panel-box">
         <div class="panel-title"><span>Alarmas activas y pendientes (${activeList.length})</span></div>
         ${activeHtml}
       </div>
-      <div class="panel-box" style="max-height:540px;overflow-y:auto">
-        <div class="panel-title"><span>Historial auditable</span><span class="panel-sub">Persistencia local</span></div>
-        <table class="audit-table">
-          <thead><tr><th>Fecha / Hora</th><th>Recinto</th><th>Tipo</th><th>Detalle</th></tr></thead>
-          <tbody>${logRows}</tbody>
-        </table>
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>Historial auditable (${filteredLog.length})</span>
+          <div class="audit-filters">
+            <button class="filter-chip ${af === "all" ? "active" : ""}" onclick="setAuditFilter('all')">Todos</button>
+            <button class="filter-chip ${af === "alarms" ? "active" : ""}" onclick="setAuditFilter('alarms')">Solo alarmas</button>
+            <button class="filter-chip ${af === "1" ? "active" : ""}" onclick="setAuditFilter('1')">Inv. 1</button>
+            <button class="filter-chip ${af === "2" ? "active" : ""}" onclick="setAuditFilter('2')">Inv. 2</button>
+            <button class="filter-chip ${af === "3" ? "active" : ""}" onclick="setAuditFilter('3')">Inv. 3</button>
+          </div>
+        </div>
+        <div style="flex:1;overflow-y:auto;min-height:0">
+          <table class="audit-table">
+            <thead><tr><th>Fecha / Hora</th><th>Recinto</th><th>Tipo</th><th>Detalle</th></tr></thead>
+            <tbody>${logRows || '<tr><td colspan="4">Sin registros para el filtro seleccionado.</td></tr>'}</tbody>
+          </table>
+        </div>
       </div>
     </div>
   `;
@@ -2303,16 +2742,33 @@ function renderC04() {
     </tr>
   `).join("");
 
+  let statsHtml = "";
+  if (series.length > 0) {
+    const minT = Math.min(...series.map(p => p.tempInt)).toFixed(1);
+    const maxT = Math.max(...series.map(p => p.tempInt)).toFixed(1);
+    const minN = Math.min(...series.map(p => p.humNorte));
+    const minS = Math.min(...series.map(p => p.humSur));
+    const maxR = Math.max(...series.map(p => p.radiacion));
+    statsHtml = `
+      <div class="stats-strip">
+        <div class="stat-mini"><div class="k">Temperatura interior</div><div class="v">${minT} – ${maxT} °C</div></div>
+        <div class="stat-mini"><div class="k">Mín. Suelo Norte</div><div class="v">${minN} %</div></div>
+        <div class="stat-mini"><div class="k">Mín. Suelo Sur</div><div class="v" style="${minS < 45 ? "color:var(--crit)" : ""}">${minS} %</div></div>
+        <div class="stat-mini"><div class="k">Pico de radiación</div><div class="v">${maxR} W/m²</div></div>
+      </div>
+    `;
+  }
+
   return `
-    <div class="filter-bar">
+    <div class="filter-bar" style="margin-bottom:0;flex-shrink:0">
       <div class="gh-selector">${ghBtns}</div>
+      <div class="var-toggles">${varTogglesHtml}</div>
       <div class="gh-selector">
         <button class="btn btn-sm ${state.trendRange === "24h" ? "btn-primary" : ""}" onclick="setTrendRange('24h')">Últimas 24 h</button>
         <button class="btn btn-sm ${state.trendRange === "7d" ? "btn-primary" : ""}" onclick="setTrendRange('7d')">Últimos 7 días</button>
         <button class="btn btn-sm ${state.trendRange === "empty" ? "btn-primary" : ""}" onclick="setTrendRange('empty')">Sin datos</button>
       </div>
     </div>
-    <div class="panel-box" style="margin-bottom:12px;padding:10px 12px"><div class="var-toggles">${varTogglesHtml}</div></div>
     <div class="c04-body">
       <div class="panel-box">
         <div class="panel-title">
@@ -2320,13 +2776,16 @@ function renderC04() {
           <button class="btn btn-sm btn-primary" onclick="navigate('c05', ${gh.id})">Ajustar programación ${ICONS.arrowRight}</button>
         </div>
         ${chartHtml}
+        ${statsHtml}
       </div>
-      <div class="panel-box" style="max-height:420px;overflow-y:auto">
-        <div class="panel-title"><span>Eventos sincronizados</span></div>
-        <table class="audit-table">
-          <thead><tr><th>Hora</th><th>Tipo</th><th>Evento</th></tr></thead>
-          <tbody>${eventsHtml || '<tr><td colspan="3">Sin eventos registrados.</td></tr>'}</tbody>
-        </table>
+      <div class="panel-box">
+        <div class="panel-title"><span>Eventos sincronizados — ${gh.name}</span></div>
+        <div style="flex:1;overflow-y:auto;min-height:0">
+          <table class="audit-table">
+            <thead><tr><th>Hora</th><th>Tipo</th><th>Evento</th></tr></thead>
+            <tbody>${eventsHtml || '<tr><td colspan="3">Sin eventos registrados.</td></tr>'}</tbody>
+          </table>
+        </div>
       </div>
     </div>
   `;
@@ -2566,7 +3025,28 @@ function renderC05() {
     `;
   }
 
-  // OFICINA: edición completa de horarios y consignas climáticas
+  // OFICINA: carpeta de pestañas (Inv. 1 / 2 / 3) + edición completa + línea temporal 24h de no solapamiento
+  const oficinaTabs = state.greenhouses.map(g => {
+    const isAct = g.id === gh.id;
+    return `
+      <button role="tab" aria-selected="${isAct}" class="riego-tab ${isAct ? "is-active" : ""}" onclick="navigate('c05', ${g.id})">
+        <span>Invernadero ${g.id}</span>
+        <span class="riego-tab-crop">${g.crop}</span>
+      </button>
+    `;
+  }).join("");
+
+  const tlBlocks = state.greenhouses.flatMap(g =>
+    g.sectors.flatMap(sec =>
+      sec.cycles.map(c => {
+        const leftPct = (timeToMin(c.start) / 1440) * 100;
+        const widthPct = Math.max(0.8, (Number(c.duration) / 1440) * 100);
+        const col = g.id === gh.id ? "#1c4587" : "#94a3b8";
+        return `<div class="tl-block" style="left:${leftPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%;background:${col}" title="Inv. ${g.id} · Sector ${sec.id}: ${c.start} (${c.duration} min)"></div>`;
+      })
+    )
+  ).join("");
+
   const sectorsScheduleHtml = gh.sectors.map(sec => {
     const cyclesHtml = sec.cycles.length === 0
       ? `<div style="font-size:12px;color:var(--text-muted);padding:6px 0">Sin ciclos programados.</div>`
@@ -2598,39 +3078,48 @@ function renderC05() {
   }).join("");
 
   return `
-    <div class="view-toolbar">
-      <div class="gh-selector">${ghBtns}</div>
-      <span class="badge badge-ok">Edición completa · Oficina</span>
-    </div>
-    <div class="c05-grid">
-      <div class="panel-box">
-        <div class="panel-title"><span>Programas de riego</span><span class="panel-sub">${gh.name} · ${gh.crop}</span></div>
-        ${sectorsScheduleHtml}
-        <div style="border-top:1.5px solid var(--border-subtle);padding-top:12px;margin-top:6px">
-          <div style="font-weight:800;font-size:12px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:8px">Añadir ciclo de riego</div>
-          <div class="form-grid">
-            <div class="field"><label for="fSector">Sector</label><select id="fSector"><option value="Sur">Sector Sur</option><option value="Norte">Sector Norte</option></select></div>
-            <div class="field"><label for="fStart">Hora de inicio</label><input type="time" id="fStart" value="13:30"></div>
-            <div class="field"><label for="fDur">Duración (min)</label><input type="number" id="fDur" value="10" min="1" max="120"></div>
-            <div class="field"><label for="fMaxHum">Humedad suelo (&lt; %)</label><input type="number" id="fMaxHum" value="55" min="10" max="95"></div>
-            <div class="field" style="grid-column:span 2"><label for="fDays">Días</label><input type="text" id="fDays" value="L-M-X-J-V-S-D"></div>
+    <div class="riego-folder">
+      <div class="riego-folder-tabs" role="tablist" aria-label="Invernaderos de programación">${oficinaTabs}</div>
+      <div class="riego-folder-body" role="tabpanel">
+        <div class="c05-grid">
+          <div class="panel-box">
+            <div class="panel-title"><span>Programas de riego</span><span class="panel-sub">${gh.name} · ${gh.crop}</span></div>
+            ${sectorsScheduleHtml}
+            <div class="timeline-24h">
+              <div class="tl-title">
+                <span>Ocupación de bomba 24 h (los 6 sectores)</span>
+                <span>Azul: Inv. ${gh.id} · Gris: Otros</span>
+              </div>
+              <div class="tl-track">${tlBlocks}</div>
+              <div class="tl-hours"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+            </div>
+            <div style="border-top:1.5px solid var(--border-subtle);padding-top:12px;margin-top:6px">
+              <div style="font-weight:800;font-size:12px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:8px">Añadir ciclo de riego</div>
+              <div class="form-grid">
+                <div class="field"><label for="fSector">Sector</label><select id="fSector"><option value="Sur">Sector Sur</option><option value="Norte">Sector Norte</option></select></div>
+                <div class="field"><label for="fStart">Hora de inicio</label><input type="time" id="fStart" value="13:30"></div>
+                <div class="field"><label for="fDur">Duración (min)</label><input type="number" id="fDur" value="10" min="1" max="120"></div>
+                <div class="field"><label for="fMaxHum">Humedad suelo (&lt; %)</label><input type="number" id="fMaxHum" value="55" min="10" max="95"></div>
+                <div class="field" style="grid-column:span 2"><label for="fDays">Días</label><input type="text" id="fDays" value="L-M-X-J-V-S-D"></div>
+              </div>
+              <div id="irrValidationBox" class="validation-box" style="margin-top:8px"></div>
+              <div style="margin-top:10px;display:flex;justify-content:flex-end"><button class="btn btn-primary" onclick="addCycleFromForm(${gh.id})">Validar y añadir ciclo</button></div>
+            </div>
           </div>
-          <div id="irrValidationBox" class="validation-box" style="margin-top:8px"></div>
-          <div style="margin-top:10px;display:flex;justify-content:flex-end"><button class="btn btn-primary" onclick="addCycleFromForm(${gh.id})">Validar y añadir ciclo</button></div>
-        </div>
-      </div>
 
-      <div class="panel-box">
-        <div class="panel-title"><span>Consignas climáticas</span><span class="panel-sub">${gh.name} · ${gh.crop}</span></div>
-        <div class="form-grid">
-          <div class="field"><label for="fMinHeat">Calefacción mínima (°C)</label><input type="number" id="fMinHeat" value="${gh.setpoints.minHeatTemp}" step="0.5"></div>
-          <div class="field"><label for="fPreMargin">Margen aviso frío (+°C)</label><input type="number" id="fPreMargin" value="${gh.setpoints.preAlertMargin}" step="0.5"></div>
-          <div class="field"><label for="fVentOpen">Apertura ventilación (°C)</label><input type="number" id="fVentOpen" value="${gh.setpoints.ventOpenTemp}" step="0.5"></div>
-          <div class="field"><label for="fShadeRad">Radiación mallas (W/m²)</label><input type="number" id="fShadeRad" value="${gh.setpoints.shadeRadThreshold}" step="10"></div>
-          <div class="field" style="grid-column:span 2"><label for="fMaxHumAir">Humedad máxima (%)</label><input type="number" id="fMaxHumAir" value="${gh.setpoints.maxHumidity}"></div>
+          <div class="panel-box">
+            <div class="panel-title"><span>Consignas climáticas</span><span class="panel-sub">${gh.name} · ${gh.crop}</span></div>
+            <div class="form-grid">
+              <div class="field"><label for="fMinHeat">Calefacción mínima (°C)</label><input type="number" id="fMinHeat" value="${gh.setpoints.minHeatTemp}" step="0.5"></div>
+              <div class="field"><label for="fPreMargin">Margen aviso frío (+°C)</label><input type="number" id="fPreMargin" value="${gh.setpoints.preAlertMargin}" step="0.5"></div>
+              <div class="field"><label for="fVentOpen">Apertura ventilación (°C)</label><input type="number" id="fVentOpen" value="${gh.setpoints.ventOpenTemp}" step="0.5"></div>
+              <div class="field"><label for="fShadeRad">Radiación mallas (W/m²)</label><input type="number" id="fShadeRad" value="${gh.setpoints.shadeRadThreshold}" step="10"></div>
+              <div class="field" style="grid-column:span 2"><label for="fMaxHumAir">Humedad máxima (%)</label><input type="number" id="fMaxHumAir" value="${gh.setpoints.maxHumidity}"></div>
+            </div>
+            <div id="climateValidationBox" class="validation-box" style="margin-top:8px"></div>
+            <div style="margin-top:10px;display:flex;justify-content:flex-end"><button class="btn btn-primary" onclick="saveClimateSetpoints(${gh.id})">Validar y guardar</button></div>
+          </div>
         </div>
-        <div id="climateValidationBox" class="validation-box" style="margin-top:8px"></div>
-        <div style="margin-top:10px;display:flex;justify-content:flex-end"><button class="btn btn-primary" onclick="saveClimateSetpoints(${gh.id})">Validar y guardar</button></div>
       </div>
     </div>
   `;
