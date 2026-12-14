@@ -1,0 +1,15 @@
+# Sistema operativo / OneDrive
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# Archivos temporales de Office / Word
+~$*.docx
+~$*.xlsx
+~$*.pptx
+
+# Build futuro de Qt 6 / CMake (Entregas 4 y 5)
+build/
+CMakeLists.txt.user*
+*.autosave
+*.user
