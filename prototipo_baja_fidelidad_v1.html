@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototipo v1 — Supervisión de Invernaderos</title>
+<style>
+  /* Prototipo v1 limpio (estética neutra tipo boceto Figma/wireframe moderno)
+     Cumple los requisitos de Entregas 1-3, con pequeños detalles de posición y nomenclatura
+     pulidos posteriormente en la versión final (interfaz_invernadero.html). */
+  :root {
+    --bg: #eceef1;
+    --surface: #ffffff;
+    --subtle: #f6f7f9;
+    --border: #cfd5dd;
+    --border-strong: #9aa3b0;
+    --text: #1b2028;
+    --muted: #5f6876;
+    --accent: #3a4f66;
+    --ok: #2d6a4f;
+    --warn: #b06d11;
+    --crit: #b52b2b;
+    --manual: #c05621;
+    --sensor: #62468a;
+    --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: var(--font);
+    background: #22262c;
+    color: var(--text);
+    height: 100%;
+    overflow-x: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sim-bar {
+    background: #171a1f;
+    color: #cfd5dd;
+    padding: 6px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    border-bottom: 1px solid #303640;
+  }
+  .sim-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .sim-btn {
+    background: #272c35;
+    color: #e2e6ec;
+    border: 1px solid #454d5b;
+    border-radius: 5px;
+    padding: 4px 9px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sim-btn.active { background: #4a6380; border-color: #7c98b6; color: #fff; }
+
+  .stage {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 16px;
+    min-height: calc(100vh - 40px);
+  }
+  .shell {
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  body.plat-caseta .shell {
+    width: 1024px;
+    height: 600px;
+    border-radius: 10px;
+    border: 4px solid #303640;
+  }
+  body.plat-oficina .stage { padding: 0; }
+  body.plat-oficina .shell {
+    width: 100%;
+    max-width: 1920px;
+    min-height: calc(100vh - 40px);
+  }
+
+  /* Detalle v1: flex space-between provoca ligero desplazamiento de pestañas al aparecer el aviso Manual */
+  .topbar {
+    background: #ffffff;
+    border-bottom: 1.5px solid var(--border);
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .brand { font-weight: 800; font-size: 15px; color: var(--text); white-space: nowrap; }
+  .nav-tabs { display: flex; gap: 6px; }
+  .nav-btn {
+    min-height: 44px;
+    padding: 0 13px;
+    border-radius: 6px;
+    border: 1.5px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-btn:hover { background: var(--subtle); color: var(--text); }
+  .nav-btn.active { background: var(--accent); color: #fff; }
+  .badge-count {
+    background: var(--crit);
+    color: #fff;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 99px;
+  }
+
+  .top-right { display: flex; align-items: center; gap: 8px; }
+  .manual-pill {
+    display: none;
+    background: #fff3e6;
+    color: var(--manual);
+    border: 1.5px solid var(--manual);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .manual-pill.visible { display: inline-flex; }
+  .ext-info { font-size: 12px; color: var(--muted); text-align: right; line-height: 1.25; }
+  .ext-info strong { color: var(--text); }
+
+  /* Banner persistente de alarma */
+  .alarm-banner {
+    display: none;
+    padding: 8px 14px;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .alarm-banner.visible { display: flex; }
+  .alarm-banner.crit { background: var(--crit); }
+  .alarm-banner.warn { background: var(--warn); }
+  .alarm-banner.sensor { background: var(--sensor); }
+  .banner-btn {
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1.5px solid #fff;
+    background: #fff;
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .banner-btn.ghost { background: transparent; color: #fff; }
+
+  .main {
+    flex: 1;
+    padding: 12px 14px;
+    overflow-y: auto;
+  }
+  body.plat-caseta .main.v-c01 { overflow: hidden; display: flex; flex-direction: column; }
+
+  .btn {
+    min-height: 40px;
+    padding: 0 13px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border-strong);
+    background: #fff;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  body.plat-caseta .btn { min-height: 46px; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .btn-danger { background: var(--crit); border-color: var(--crit); color: #fff; }
+  .btn-warn { background: var(--warn); border-color: var(--warn); color: #fff; }
+  .btn-sm { min-height: 36px; padding: 0 10px; font-size: 12px; }
+
+  .chip {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--subtle);
+    color: var(--muted);
+  }
+  .chip.ok { background: #e8f5ee; border-color: #95c5ad; color: var(--ok); }
+  .chip.warn { background: #fef6e4; border-color: #e6b55c; color: var(--warn); }
+  .chip.crit { background: #fdecec; border-color: #e68a8a; color: var(--crit); }
+  .chip.sensor { background: #f3edf8; border-color: #b49bd1; color: var(--sensor); }
+  .chip.manual { background: #fff3e6; border-color: #e29d67; color: var(--manual); }
+
+  /* C-01: Tarjetas v1 (con algo más de densidad técnica y sin control climático integrado en caseta) */
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .gh-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-top: 4px solid var(--ok);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .gh-card.crit { border-color: var(--crit); }
+  .gh-card.warn { border-color: var(--warn); }
+  .gh-card.sensor { border-color: var(--sensor); }
+
+  .gh-head {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--subtle);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .gh-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .temp-box {
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .temp-val { font-size: 26px; font-weight: 800; }
+  .metrics-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .m-cell {
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .m-cell span { display: block; font-size: 10.5px; color: var(--muted); }
+  .m-cell strong { font-size: 13px; }
+  .act-mini-row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .act-mini {
+    font-size: 10.5px;
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--subtle);
+    color: var(--muted);
+  }
+  .act-mini.on { background: #e8eff7; border-color: #8aa6c7; color: var(--accent); font-weight: 700; }
+  .act-mini.manual { background: #fff3e6; border-color: var(--manual); color: var(--manual); font-weight: 700; }
+  .gh-foot { padding: 8px 12px; border-top: 1px solid var(--border); background: var(--subtle); display: flex; gap: 8px; }
+  .gh-foot .btn { flex: 1; }
+
+  .panel {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel-h {
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; }
+
+  .act-row {
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .act-row.manual { background: #fff9f2; border-color: var(--manual); }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .seg button {
+    min-height: 36px;
+    padding: 0 11px;
+    border: none;
+    background: var(--subtle);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .seg button.active-a { background: #2d343e; color: #fff; }
+  .seg button.active-m { background: var(--manual); color: #fff; }
+
+  .table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .table th, .table td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+  .table th { background: var(--subtle); color: var(--muted); font-size: 11px; text-transform: uppercase; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+  .field label { font-weight: 700; color: var(--muted); }
+  .field input, .field select {
+    min-height: 36px;
+    padding: 5px 8px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 5px;
+    font-size: 13px;
+  }
+  .val-msg { padding: 8px 10px; border-radius: 5px; font-size: 12px; font-weight: 700; display: none; }
+  .val-msg.err { display: block; background: #fdecec; border: 1px solid var(--crit); color: var(--crit); }
+  .val-msg.ok { display: block; background: #e8f5ee; border: 1px solid var(--ok); color: var(--ok); }
+
+  /* Modal C-06 */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-box {
+    background: #fff; border: 1.5px solid var(--border-strong); border-top: 4px solid var(--warn);
+    border-radius: 8px; max-width: 460px; width: 100%; overflow: hidden;
+  }
+  .modal-h { padding: 12px 14px; background: var(--subtle); border-bottom: 1px solid var(--border); font-weight: 800; }
+  .modal-b { padding: 14px; font-size: 13px; line-height: 1.5; }
+  .modal-f { padding: 10px 14px; background: var(--subtle); border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+  .toast {
+    position: fixed; bottom: 16px; right: 16px; background: #1b2028; color: #fff;
+    padding: 9px 14px; border-radius: 6px; font-size: 12.5px; opacity: 0; transition: opacity 0.15s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body class="plat-caseta">
+
+<div class="sim-bar">
+  <div class="sim-group">
+    <strong>PROTOTIPO v1 (Evaluación con usuarios)</strong>
+    <button class="sim-btn active" id="pCaseta" onclick="setPlat('caseta')">Caseta (1024×600)</button>
+    <button class="sim-btn" id="pOficina" onclick="setPlat('oficina')">Oficina (1920×1080)</button>
+  </div>
+  <div class="sim-group">
+    <span>Simulador:</span>
+    <button class="sim-btn" id="sPre" onclick="toggleFault('pre')">Pre-alerta Inv. 3</button>
+    <button class="sim-btn" id="sHel" onclick="toggleFault('helada')">Helada Inv. 3</button>
+    <button class="sim-btn" id="sBom" onclick="toggleFault('bomba')">Bomba averiada</button>
+    <button class="sim-btn" id="sSen" onclick="toggleFault('sensor')">Sensor sin datos Inv. 2</button>
+    <button class="sim-btn" onclick="resetSim()">Normal</button>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="shell">
+    <!-- C-00 v1: flex space-between (se mueve ligeramente al aparecer Manual) y muestra las 4 pestañas también en caseta -->
+    <header class="topbar">
+      <div class="brand">AgroControl <span style="font-size:11px;font-weight:600;color:var(--muted)">v1</span></div>
+      <nav class="nav-tabs">
+        <button class="nav-btn active" data-v="c01" onclick="nav('c01')">Supervisión</button>
+        <button class="nav-btn" data-v="c03" onclick="nav('c03')">Alarmas <span class="badge-count" id="navCnt" style="display:none">0</span></button>
+        <button class="nav-btn" data-v="c04" onclick="nav('c04')">Tendencias</button>
+        <button class="nav-btn" data-v="c05" onclick="nav('c05')">Programación</button>
+      </nav>
+      <div class="top-right">
+        <button class="manual-pill" id="manPill" onclick="jumpManual()">Manual activo</button>
+        <div class="ext-info">
+          <strong id="extTop">Ext: 14.2 °C · 58% HR</strong>
+          <div id="radTop">Rad: 420 W/m² · 07:45</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="alarm-banner" id="almBanner">
+      <div>
+        <strong id="bnTitle">ALARMA</strong>
+        <span id="bnSub" style="font-size:12px;margin-left:8px;opacity:0.9"></span>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="banner-btn ghost" id="bnAck" onclick="ackTop()">Reconocer</button>
+        <button class="banner-btn" id="bnJump" onclick="jumpTop()">Ir a Inv.</button>
+      </div>
+    </div>
+
+    <main class="main v-c01" id="mainRoot"></main>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal-box">
+    <div class="modal-h" id="mTitle">Confirmación</div>
+    <div class="modal-b" id="mBody"></div>
+    <div class="modal-f">
+      <button class="btn btn-sm" onclick="closeM()">Cancelar</button>
+      <button class="btn btn-sm btn-primary" id="mOk">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ST = {
+  plat: "caseta",
+  view: "c01",
+  gh: 1,
+  range: "24h",
+  faults: { pre: false, helada: false, bomba: false, sensor: false },
+  ext: { temp: 14.2, hr: 58, rad: 420 },
+  ghs: [
+    {
+      id: 1, name: "Invernadero 1", crop: "Tomate", temp: 22.4, trend: "Estable", valid: true, lastV: 22.4, lastT: "07:45",
+      hr: 64, rad: 410, soilN: 67, soilS: 54, lastIrr: "07:20", pausedN: false, pausedS: false, valveN: false, valveS: false,
+      acts: {
+        calef: { name: "Calefacción", mode: "auto", on: false, onT: "Encendida", offT: "Apagada" },
+        vent:  { name: "Ventanas cenitales", mode: "auto", on: false, onT: "Abiertas", offT: "Cerradas" },
+        malla: { name: "Mallas de sombreo", mode: "auto", on: false, onT: "Desplegadas", offT: "Recogidas" },
+        bomba: { name: "Bomba de riego", mode: "auto", on: false, onT: "En marcha", offT: "Detenida" }
+      },
+      cycles: [
+        { sec: "Norte", start: "07:00", dur: 15, hum: 70 },
+        { sec: "Sur", start: "07:20", dur: 15, hum: 68 }
+      ],
+      sp: { heat: 10, vent: 26, rad: 780 }
+    },
+    {
+      id: 2, name: "Invernadero 2", crop: "Tomate", temp: 21.8, trend: "Estable", valid: true, lastV: 21.8, lastT: "07:45",
+      hr: 66, rad: 405, soilN: 69, soilS: 61, lastIrr: "08:00", pausedN: false, pausedS: false, valveN: false, valveS: false,
+      acts: {
+        calef: { name: "Calefacción", mode: "auto", on: false, onT: "Encendida", offT: "Apagada" },
+        vent:  { name: "Ventanas cenitales", mode: "auto", on: false, onT: "Abiertas", offT: "Cerradas" },
+        malla: { name: "Mallas de sombreo", mode: "auto", on: false, onT: "Desplegadas", offT: "Recogidas" },
+        bomba: { name: "Bomba de riego", mode: "auto", on: false, onT: "En marcha", offT: "Detenida" }
+      },
+      cycles: [
+        { sec: "Norte", start: "07:40", dur: 15, hum: 70 },
+        { sec: "Sur", start: "08:00", dur: 15, hum: 68 }
+      ],
+      sp: { heat: 10, vent: 26, rad: 760 }
+    },
+    {
+      id: 3, name: "Invernadero 3", crop: "Pimiento", temp: 18.5, trend: "Estable", valid: true, lastV: 18.5, lastT: "07:45",
+      hr: 68, rad: 395, soilN: 71, soilS: 65, lastIrr: "08:40", pausedN: false, pausedS: false, valveN: false, valveS: false,
+      acts: {
+        calef: { name: "Calefacción", mode: "auto", on: false, onT: "Encendida", offT: "Apagada" },
+        vent:  { name: "Ventanas cenitales", mode: "auto", on: false, onT: "Abiertas", offT: "Cerradas" },
+        malla: { name: "Mallas de sombreo", mode: "auto", on: false, onT: "Desplegadas", offT: "Recogidas" },
+        bomba: { name: "Bomba de riego", mode: "auto", on: false, onT: "En marcha", offT: "Detenida" }
+      },
+      cycles: [
+        { sec: "Norte", start: "08:20", dur: 15, hum: 72 },
+        { sec: "Sur", start: "08:40", dur: 15, hum: 72 }
+      ],
+      sp: { heat: 12, vent: 28, rad: 750 }
+    }
+  ],
+  alarms: [],
+  log: [
+    { t: "07:00", gh: 1, tipo: "Riego", desc: "Riego programado completado (Norte, 15 min)." },
+    { t: "07:20", gh: 1, tipo: "Riego", desc: "Riego programado completado (Sur, 15 min)." },
+    { t: "Ayer 14:15", gh: 1, tipo: "Clima", desc: "Despliegue automático de mallas (Tª > 28 °C)." }
+  ]
+};
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function openM(title, body, cb) {
+  document.getElementById("mTitle").textContent = title;
+  document.getElementById("mBody").innerHTML = body;
+  document.getElementById("mOk").onclick = () => { closeM(); cb(); };
+  document.getElementById("modalBg").classList.add("open");
+}
+function closeM() { document.getElementById("modalBg").classList.remove("open"); }
+
+function setPlat(p) {
+  ST.plat = p;
+  document.body.className = "plat-" + p;
+  document.getElementById("pCaseta").classList.toggle("active", p === "caseta");
+  document.getElementById("pOficina").classList.toggle("active", p === "oficina");
+  render();
+}
+
+function nav(v, ghId) {
+  if (ghId) ST.gh = ghId;
+  ST.view = v;
+  document.getElementById("mainRoot").className = "main v-" + v;
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.v === v || (v === "c02" && b.dataset.v === "c01")));
+  render();
+}
+
+function toggleFault(k) {
+  ST.faults[k] = !ST.faults[k];
+  const g3 = ST.ghs[2], g2 = ST.ghs[1];
+  if (k === "helada") {
+    ST.faults.pre = false;
+    ST.ext.temp = ST.faults.helada ? -2.0 : 14.2;
+    g3.temp = ST.faults.helada ? 7.0 : 18.5;
+    g3.trend = ST.faults.helada ? "Bajando" : "Estable";
+  }
+  if (k === "pre" && !ST.faults.helada) {
+    g3.temp = ST.faults.pre ? 11.2 : 18.5;
+    g3.trend = ST.faults.pre ? "Bajando" : "Estable";
+  }
+  if (k === "sensor") {
+    g2.valid = !ST.faults.sensor;
+  }
+  syncAlarms();
+  render();
+}
+
+function syncAlarms() {
+  const keepAck = Object.fromEntries(ST.alarms.map(a => [a.id, a.ack]));
+  ST.alarms = [];
+  if (ST.faults.helada) ST.alarms.push({ id: "hel", gh: 3, sev: "crit", title: "HELADA · Invernadero 3 (Pimiento)", val: `${ST.ghs[2].temp.toFixed(1)} °C (${ST.ghs[2].trend})`, ack: !!keepAck.hel });
+  if (ST.faults.bomba)  ST.alarms.push({ id: "bom", gh: 1, sev: "crit", title: "BOMBA AVERIADA · Invernadero 1", val: "Sin impulsión", ack: !!keepAck.bom });
+  if (ST.faults.sensor) ST.alarms.push({ id: "sen", gh: 2, sev: "sensor", title: "SENSOR SIN DATOS · Invernadero 2", val: `Últ. lectura: ${ST.ghs[1].lastV} °C (${ST.ghs[1].lastT})`, ack: !!keepAck.sen });
+  if (ST.faults.pre && !ST.faults.helada) ST.alarms.push({ id: "pre", gh: 3, sev: "warn", title: "PRE-ALERTA FRÍO · Invernadero 3", val: "11.2 °C (Bajando)", ack: !!keepAck.pre });
+}
+
+function ackTop() {
+  if (!ST.alarms.length) return;
+  ST.alarms[0].ack = true;
+  ST.log.unshift({ t: "Ahora", gh: ST.alarms[0].gh, tipo: "Acuse", desc: `Alarma reconocida: ${ST.alarms[0].title}` });
+  toast("Alarma reconocida (sonido silenciado)");
+  render();
+}
+
+function jumpTop() {
+  if (!ST.alarms.length) return;
+  nav("c02", ST.alarms[0].gh);
+}
+
+function jumpManual() {
+  for (const g of ST.ghs) {
+    if (Object.values(g.acts).some(a => a.mode === "manual")) { nav("c02", g.id); return; }
+  }
+}
+
+function resetSim() {
+  ST.faults = { pre: false, helada: false, bomba: false, sensor: false };
+  ST.ext.temp = 14.2;
+  ST.ghs[1].valid = true;
+  ST.ghs[2].temp = 18.5; ST.ghs[2].trend = "Estable";
+  ST.ghs.forEach(g => Object.values(g.acts).forEach(a => { a.mode = "auto"; a.on = false; }));
+  syncAlarms();
+  render();
+}
+
+function setMode(ghId, key, mode) {
+  const g = ST.ghs.find(x => x.id === ghId);
+  const run = () => { g.acts[key].mode = mode; render(); };
+  if (ST.plat === "oficina") openM("Confirmar cambio remoto", `¿Cambiar <strong>${g.acts[key].name}</strong> (${g.name}) a modo <strong>${mode}</strong>?`, run);
+  else run();
+}
+
+function toggleAct(ghId, key) {
+  const g = ST.ghs.find(x => x.id === ghId);
+  const a = g.acts[key];
+  const next = !a.on;
+  const run = () => {
+    a.mode = "manual"; a.on = next;
+    if (ghId === 3 && key === "calef" && next && ST.faults.helada) { g.temp = 9.3; g.trend = "Subiendo"; syncAlarms(); }
+    ST.log.unshift({ t: "Ahora", gh: ghId, tipo: "Manual", desc: `${a.name} -> ${next ? a.onT : a.offT}` });
+    toast(`${a.name}: ${next ? a.onT : a.offT}`);
+    render();
+  };
+  if (ST.plat === "oficina") openM("Confirmación remota (Oficina)", `¿Ejecutar acción remota en <strong>${a.name}</strong> (${g.name})? Compruebe que no haya personal en riesgo.`, run);
+  else run();
+}
+
+function quickIrr(ghId, sec) {
+  const g = ST.ghs.find(x => x.id === ghId);
+  const k = sec === "Norte" ? "valveN" : "valveS";
+  g[k] = !g[k];
+  g.acts.bomba.on = g.valveN || g.valveS;
+  toast(`${g.name} · Sector ${sec}: ${g[k] ? "Regando" : "Detenido"}`);
+  render();
+}
+
+function togglePause(ghId, sec) {
+  const g = ST.ghs.find(x => x.id === ghId);
+  const k = sec === "Norte" ? "pausedN" : "pausedS";
+  g[k] = !g[k];
+  render();
+}
+
+function toMin(s) { const [h, m] = s.split(":").map(Number); return h * 60 + m; }
+
+function addCycle(ghId) {
+  const sec = document.getElementById("fSec").value;
+  const start = document.getElementById("fStart").value;
+  const dur = Number(document.getElementById("fDur").value);
+  const hum = Number(document.getElementById("fHum").value);
+  const box = document.getElementById("irrMsg");
+  if (!start || dur <= 0) { box.className = "val-msg err"; box.textContent = "Duración no válida."; return; }
+  const s1 = toMin(start), e1 = s1 + dur;
+  for (const g of ST.ghs) {
+    for (const c of g.cycles) {
+      const s2 = toMin(c.start), e2 = s2 + c.dur;
+      if (s1 < e2 && s2 < e1) {
+        box.className = "val-msg err";
+        box.textContent = `Solapamiento con ${g.name} · Sector ${c.sec} (${c.start}, ${c.dur} min).`;
+        return;
+      }
+    }
+  }
+  const g = ST.ghs.find(x => x.id === ghId);
+  openM("Confirmar nuevo ciclo", `Añadir ciclo en <strong>${g.name} · Sector ${sec}</strong> a las ${start} (${dur} min, &lt;${hum}%).`, () => {
+    g.cycles.push({ sec, start, dur, hum });
+    toast("Programa guardado");
+    render();
+  });
+}
+
+function saveClimate(ghId) {
+  const g = ST.ghs.find(x => x.id === ghId);
+  const heat = Number(document.getElementById("cHeat").value);
+  const vent = Number(document.getElementById("cVent").value);
+  const rad = Number(document.getElementById("cRad").value);
+  const box = document.getElementById("cliMsg");
+  if (heat >= vent) { box.className = "val-msg err"; box.textContent = "La Tª de calefacción debe ser inferior a la de ventilación."; return; }
+  openM("Confirmar consignas", `Guardar consignas climáticas en <strong>${g.name}</strong>.`, () => {
+    g.sp = { heat, vent, rad };
+    toast("Consignas guardadas");
+    render();
+  });
+}
+
+function render() {
+  document.getElementById("sPre").classList.toggle("active", ST.faults.pre);
+  document.getElementById("sHel").classList.toggle("active", ST.faults.helada);
+  document.getElementById("sBom").classList.toggle("active", ST.faults.bomba);
+  document.getElementById("sSen").classList.toggle("active", ST.faults.sensor);
+  document.getElementById("extTop").textContent = `Ext: ${ST.ext.temp.toFixed(1)} °C · ${ST.ext.hr}% HR`;
+
+  const manCount = ST.ghs.flatMap(g => Object.values(g.acts)).filter(a => a.mode === "manual").length;
+  const mp = document.getElementById("manPill");
+  mp.classList.toggle("visible", manCount > 0);
+  mp.textContent = `Manual (${manCount})`;
+
+  const cnt = document.getElementById("navCnt");
+  const bn = document.getElementById("almBanner");
+  if (ST.alarms.length) {
+    cnt.style.display = "inline"; cnt.textContent = ST.alarms.length;
+    const top = ST.alarms[0];
+    bn.className = `alarm-banner visible ${top.sev}`;
+    document.getElementById("bnTitle").textContent = `${top.title} — ${top.val}`;
+    document.getElementById("bnSub").textContent = top.ack ? "Estado: Reconocida (silenciada)" : "Estado: Activa";
+    document.getElementById("bnAck").style.display = top.ack ? "none" : "inline-block";
+    document.getElementById("bnJump").textContent = `Ir a Inv. ${top.gh}`;
+  } else {
+    cnt.style.display = "none";
+    bn.className = "alarm-banner";
+  }
+
+  const root = document.getElementById("mainRoot");
+
+  if (ST.view === "c01") {
+    // v1: tarjetas con algo de sobrecarga técnica (HR, Rad, 4 chips de actuadores) y control separado en c02
+    // En oficina deja espacio vacío inferior (aún sin KPIs ni dock inferior)
+    root.innerHTML = `<div class="grid-3">${ST.ghs.map(g => {
+      const st = (g.id === 3 && ST.faults.helada) || (g.id === 1 && ST.faults.bomba) ? "crit" : !g.valid ? "sensor" : (g.id === 3 && ST.faults.pre) ? "warn" : "ok";
+      const stLabel = st === "crit" ? "ALARMA" : st === "sensor" ? "SIN DATOS" : st === "warn" ? "PRE-ALERTA" : "OK";
+      const tempHtml = g.valid
+        ? `<div class="temp-box"><div><div style="font-size:10.5px;color:var(--muted)">Tª int.</div><div class="temp-val">${g.temp.toFixed(1)} °C</div></div><span class="chip">${g.trend}</span></div>`
+        : `<div class="temp-box" style="background:#f3edf8;border-color:var(--sensor)"><div style="color:var(--sensor)"><strong>SENSOR SIN DATOS</strong><div style="font-size:11px">Últ.: ${g.lastV} °C (${g.lastT})</div></div></div>`;
+      const chips = Object.values(g.acts).map(a => `<span class="act-mini ${a.mode==="manual"?"manual":a.on?"on":""}">${a.name.split(" ")[0]}: ${a.on?a.onT:a.offT}</span>`).join("");
+      return `
+        <div class="gh-card ${st}">
+          <div class="gh-head">
+            <div><strong>${g.name}</strong><div style="font-size:12px;color:var(--muted)">${g.crop}</div></div>
+            <span class="chip ${st}">${stLabel}</span>
+          </div>
+          <div class="gh-body">
+            ${tempHtml}
+            <div class="metrics-2x2">
+              <div class="m-cell"><span>HR %</span><strong>${g.hr} %</strong></div>
+              <div class="m-cell"><span>Rad. W/m²</span><strong>${g.rad}</strong></div>
+              <div class="m-cell"><span>Suelo N / S</span><strong>${g.soilN}% / ${g.soilS}%</strong></div>
+              <div class="m-cell"><span>Últ. riego</span><strong>${g.lastIrr}</strong></div>
+            </div>
+            <div class="act-mini-row">${chips}</div>
+          </div>
+          <div class="gh-foot">
+            <button class="btn btn-primary" onclick="nav('c02', ${g.id})">Abrir control</button>
+          </div>
+        </div>
+      `;
+    }).join("")}</div>`;
+  } else if (ST.view === "c02") {
+    const g = ST.ghs.find(x => x.id === ST.gh);
+    const actRows = Object.entries(g.acts).map(([k, a]) => `
+      <div class="act-row ${a.mode==="manual"?"manual":""}">
+        <div>
+          <strong>${a.name}</strong>
+          <div style="font-size:12px;color:var(--muted)">Estado: ${a.on ? a.onT : a.offT} (${a.mode})</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <div class="seg">
+            <button class="${a.mode==="auto"?"active-a":""}" onclick="setMode(${g.id},'${k}','auto')">Auto</button>
+            <button class="${a.mode==="manual"?"active-m":""}" onclick="setMode(${g.id},'${k}','manual')">Manual</button>
+          </div>
+          <button class="btn btn-sm ${a.on?"btn-danger":"btn-primary"}" onclick="toggleAct(${g.id},'${k}')">Pasar a ${(a.on?a.offT:a.onT).toLowerCase()}</button>
+        </div>
+      </div>
+    `).join("");
+
+    root.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-sm" onclick="nav('c01')">Volver</button>
+          ${ST.ghs.map(x => `<button class="btn btn-sm ${x.id===g.id?"btn-primary":""}" onclick="nav('c02', ${x.id})">${x.name}</button>`).join("")}
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-h"><span>Sensores y Riego — ${g.name}</span></div>
+          <div class="metrics-2x2">
+            <div class="m-cell"><span>Tª int.</span><strong>${g.valid ? g.temp.toFixed(1)+" °C" : "Sin datos ("+g.lastV+"°C)"}</strong></div>
+            <div class="m-cell"><span>HR %</span><strong>${g.hr} %</strong></div>
+            <div class="m-cell"><span>Suelo Norte</span><strong>${g.soilN} %</strong></div>
+            <div class="m-cell"><span>Suelo Sur</span><strong>${g.soilS} %</strong></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button class="btn btn-sm btn-ok" style="flex:1" onclick="quickIrr(${g.id},'Norte')">${g.valveN?"Detener":"Forzar riego"} Norte</button>
+            <button class="btn btn-sm btn-ok" style="flex:1" onclick="quickIrr(${g.id},'Sur')">${g.valveS?"Detener":"Forzar riego"} Sur</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><span>Control de actuadores</span></div>
+          ${actRows}
+        </div>
+      </div>
+    `;
+  } else if (ST.view === "c03") {
+    root.innerHTML = `
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-h"><span>Alarmas activas (${ST.alarms.length})</span></div>
+          ${ST.alarms.length ? ST.alarms.map(a => `
+            <div class="act-row">
+              <div><strong>${a.title}</strong><div style="font-size:12px;color:var(--muted)">${a.val} · ${a.ack?"Reconocida":"Activa"}</div></div>
+              <div style="display:flex;gap:6px">
+                ${!a.ack ? `<button class="btn btn-sm btn-warn" onclick="ackTop()">Reconocer</button>` : ""}
+                <button class="btn btn-sm btn-primary" onclick="nav('c02', ${a.gh})">Ir a control</button>
+              </div>
+            </div>
+          `).join("") : "<p style='color:var(--muted)'>Sin alarmas activas.</p>"}
+        </div>
+        <div class="panel">
+          <div class="panel-h"><span>Registro histórico</span></div>
+          <table class="table">
+            <thead><tr><th>Hora</th><th>Inv.</th><th>Tipo</th><th>Detalle</th></tr></thead>
+            <tbody>${ST.log.map(l => `<tr><td>${l.t}</td><td>Inv. ${l.gh}</td><td>${l.tipo}</td><td>${l.desc}</td></tr>`).join("")}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } else if (ST.view === "c04") {
+    root.innerHTML = `
+      <div class="panel">
+        <div class="panel-h">
+          <span>Tendencias — Invernadero ${ST.gh} (${ST.range})</span>
+          <div style="display:flex;gap:6px">
+            ${ST.ghs.map(x => `<button class="btn btn-sm ${x.id===ST.gh?"btn-primary":""}" onclick="nav('c04', ${x.id})">Inv. ${x.id}</button>`).join("")}
+            <button class="btn btn-sm" onclick="ST.range=ST.range==='24h'?'7d':'24h';render()">Cambiar 24h / 7d</button>
+          </div>
+        </div>
+        <svg viewBox="0 0 700 220" style="width:100%;max-height:260px;background:#fafbfc;border:1px solid var(--border)">
+          <line x1="40" y1="40" x2="670" y2="40" stroke="#e2e6ec"/><line x1="40" y1="100" x2="670" y2="100" stroke="#e2e6ec"/><line x1="40" y1="160" x2="670" y2="160" stroke="#e2e6ec"/>
+          <polyline points="40,75 180,82 340,95 500,104 670,92" fill="none" stroke="#2d6a4f" stroke-width="2.5"/>
+          <polyline points="40,80 180,95 340,145 500,168 670,135" fill="none" stroke="#b52b2b" stroke-width="2.5"/>
+          <polyline points="40,180 180,140 340,45 500,90 670,175" fill="none" stroke="#b06d11" stroke-width="2" stroke-dasharray="4,3"/>
+          <text x="45" y="22" font-size="11" fill="#5f6876">Verde: Suelo Norte · Rojo: Suelo Sur · Ámbar: Radiación</text>
+        </svg>
+      </div>
+    `;
+  } else if (ST.view === "c05") {
+    const g = ST.ghs.find(x => x.id === ST.gh);
+    // Detalle v1: botones sueltos en lugar de pestañas de carpeta, y bomba con [Auto|Manual] + [Arrancar] al lado
+    root.innerHTML = `
+      <div style="display:flex;gap:6px;margin-bottom:10px">
+        ${ST.ghs.map(x => `<button class="btn btn-sm ${x.id===g.id?"btn-primary":""}" onclick="nav('c05', ${x.id})">Inv. ${x.id} · ${x.crop}</button>`).join("")}
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-h"><span>Bomba y Riego — ${g.name}</span></div>
+          <div class="act-row ${g.acts.bomba.mode==="manual"?"manual":""}">
+            <div><strong>Bomba de riego</strong><div style="font-size:12px;color:var(--muted)">${g.acts.bomba.on ? "En marcha" : "Detenida"}</div></div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <div class="seg">
+                <button class="${g.acts.bomba.mode==="auto"?"active-a":""}" onclick="setMode(${g.id},'bomba','auto')">Auto</button>
+                <button class="${g.acts.bomba.mode==="manual"?"active-m":""}" onclick="setMode(${g.id},'bomba','manual')">Manual</button>
+              </div>
+              <button class="btn btn-sm btn-primary" onclick="toggleAct(${g.id},'bomba')">${g.acts.bomba.on?"Detener":"Arrancar"}</button>
+            </div>
+          </div>
+          <table class="table">
+            <thead><tr><th>Sector</th><th>Inicio</th><th>Dur.</th><th>Hum.</th><th>Acciones</th></tr></thead>
+            <tbody>
+              ${g.cycles.map(c => `<tr><td>${c.sec}</td><td>${c.start}</td><td>${c.dur} min</td><td>&lt;${c.hum}%</td><td><button class="btn btn-sm" onclick="togglePause(${g.id},'${c.sec}')">Pausar</button></td></tr>`).join("")}
+            </tbody>
+          </table>
+          ${ST.plat === "oficina" ? `
+            <div class="form-grid" style="margin-top:6px">
+              <div class="field"><label>Sector</label><select id="fSec"><option>Sur</option><option>Norte</option></select></div>
+              <div class="field"><label>Inicio</label><input id="fStart" type="time" value="13:30"></div>
+              <div class="field"><label>Duración (min)</label><input id="fDur" type="number" value="10"></div>
+              <div class="field"><label>Humedad &lt; %</label><input id="fHum" type="number" value="55"></div>
+            </div>
+            <div class="val-msg" id="irrMsg"></div>
+            <button class="btn btn-sm btn-primary" onclick="addCycle(${g.id})">Validar y añadir ciclo</button>
+          ` : `<div style="display:flex;gap:8px"><button class="btn btn-ok" style="flex:1" onclick="quickIrr(${g.id},'Norte')">Regar Norte</button><button class="btn btn-ok" style="flex:1" onclick="quickIrr(${g.id},'Sur')">Regar Sur</button></div>`}
+        </div>
+        <div class="panel">
+          <div class="panel-h"><span>Consignas climáticas — ${g.name}</span></div>
+          ${ST.plat === "oficina" ? `
+            <div class="form-grid">
+              <div class="field"><label>Tª Calefacción mín. (°C)</label><input id="cHeat" type="number" value="${g.sp.heat}"></div>
+              <div class="field"><label>Tª Ventilación (°C)</label><input id="cVent" type="number" value="${g.sp.vent}"></div>
+              <div class="field"><label>Umbral mallas (W/m²)</label><input id="cRad" type="number" value="${g.sp.rad}"></div>
+            </div>
+            <div class="val-msg" id="cliMsg"></div>
+            <button class="btn btn-sm btn-primary" onclick="saveClimate(${g.id})">Guardar consignas</button>
+          ` : `<p style="font-size:13px;color:var(--muted)">Calefacción mín.: <strong>${g.sp.heat} °C</strong> · Ventilación: <strong>${g.sp.vent} °C</strong> · Mallas: <strong>${g.sp.rad} W/m²</strong>.</p>`}
+        </div>
+      </div>
+    `;
+  }
+}
+
+render();
+</script>
+</body>
+</html>
