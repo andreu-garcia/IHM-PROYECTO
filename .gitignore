@@ -13,3 +13,5 @@ build/
 CMakeLists.txt.user*
 *.autosave
 *.user
+
+*.html
