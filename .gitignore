@@ -8,9 +8,12 @@ Thumbs.db
 ~$*.xlsx
 ~$*.pptx
 
-# Build futuro de Qt 6 / CMake (Entregas 4 y 5)
+# Build de Qt 6 / qmake (Entregas 4 y 5)
 build/
+*.pro.user*
 CMakeLists.txt.user*
+Makefile*
+.qmake.stash
 *.autosave
 *.user
 
