@@ -1,0 +1,14 @@
+<RCC>
+    <qresource prefix="/">
+        <file>qml/Main.qml</file>
+        <file>qml/theme/qmldir</file>
+        <file>qml/theme/Theme.qml</file>
+        <file>qml/state/qmldir</file>
+        <file>qml/state/MockState.qml</file>
+        <file>qml/components/TopBar.qml</file>
+        <file>qml/components/StatusBadge.qml</file>
+        <file>qml/components/ConfirmDialog.qml</file>
+        <file>qml/alarms/AlarmBanner.qml</file>
+        <file>qml/alarms/AlarmsView.qml</file>
+    </qresource>
+</RCC>
