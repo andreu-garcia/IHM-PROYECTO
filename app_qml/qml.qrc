@@ -18,5 +18,8 @@
         <file>qml/trends/SparklineCanvas.qml</file>
         <file>qml/trends/TrendsChartCanvas.qml</file>
         <file>qml/trends/TrendsView.qml</file>
+        <file>qml/programming/PumpSelectorHOA.qml</file>
+        <file>qml/programming/IrrigationTimeline24h.qml</file>
+        <file>qml/programming/IrrigationProgrammingView.qml</file>
     </qresource>
 </RCC>

@@ -656,4 +656,138 @@ QtObject {
         }
         return data
     }
+
+    function timeToMin(hhmm) {
+        if (!hhmm || hhmm.indexOf(":") < 0) return -1
+        var parts = hhmm.split(":")
+        if (parts.length !== 2) return -1
+        var h = Number(parts[0])
+        var m = Number(parts[1])
+        if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return -1
+        return h * 60 + m
+    }
+
+    function findOverlap(startStr, duration, excludeCycleId) {
+        var s1 = timeToMin(startStr)
+        var e1 = s1 + duration
+        for (var i = 0; i < greenhouses.length; ++i) {
+            var g = greenhouses[i]
+            for (var j = 0; j < g.sectors.length; ++j) {
+                var sec = g.sectors[j]
+                for (var c = 0; c < sec.cycles.length; ++c) {
+                    var cy = sec.cycles[c]
+                    if (cy.id === excludeCycleId) continue
+                    var s2 = timeToMin(cy.start)
+                    var e2 = s2 + cy.duration
+                    if (s1 < e2 && s2 < e1) {
+                        return { ghName: g.name, sectorId: sec.id, start: cy.start, duration: cy.duration }
+                    }
+                }
+            }
+        }
+        return null
+    }
+
+    function requestAddIrrigationCycle(ghId, sectorId, startStr, duration, maxHum, days) {
+        if (timeToMin(startStr) < 0) {
+            return { ok: false, message: "Formato de hora inválido. Use HH:MM (ej. 18:30)." }
+        }
+        if (isNaN(duration) || duration <= 0 || duration > 120) {
+            return { ok: false, message: "La duración debe estar entre 1 y 120 minutos." }
+        }
+        if (isNaN(maxHum) || maxHum < 10 || maxHum > 95) {
+            return { ok: false, message: "La humedad condicionante debe estar entre 10 % y 95 %." }
+        }
+        var conflict = findOverlap(startStr, duration, "")
+        if (conflict) {
+            return {
+                ok: false,
+                message: "Solapamiento con " + conflict.ghName + " · Sector " + conflict.sectorId
+                         + " (" + conflict.start + ", " + conflict.duration + " min). Modifique la hora para no sobrecargar la bomba."
+            }
+        }
+        var g = getGh(ghId)
+        confirmRequested(
+            "Confirmar guardado de riego",
+            "Se añadirá un ciclo de riego en " + g.name + " (" + g.crop + ") · Sector " + sectorId + ".",
+            "Ciclo: " + startStr + " · " + duration + " min · " + days + " · Solo si suelo < " + maxHum + "%.\nSin cambios en el resto de sectores e invernaderos.",
+            "Guardar y activar",
+            "primary",
+            function() {
+                var list = greenhouses.slice()
+                var target = getGh(ghId)
+                var tSec = target.sectors[0].id === sectorId ? target.sectors[0] : target.sectors[1]
+                tSec.cycles.push({ id: "cyc-" + Date.now(), start: startStr, duration: duration, days: days, maxHum: maxHum })
+                commitGreenhouses(list)
+                appendLog(ghId, "Programa", "info", "Nuevo ciclo en Sector " + sectorId + ": " + startStr + " (" + duration + " min, suelo < " + maxHum + "%).")
+                toastRequested("Programa guardado — " + target.name + ", Sector " + sectorId)
+            }
+        )
+        return { ok: true, message: "Horario validado sin conflictos." }
+    }
+
+    function deleteIrrigationCycle(ghId, sectorId, cycleId) {
+        var g = getGh(ghId)
+        var sec = g.sectors[0].id === sectorId ? g.sectors[0] : g.sectors[1]
+        var cyc = null
+        for (var i = 0; i < sec.cycles.length; ++i) {
+            if (sec.cycles[i].id === cycleId) { cyc = sec.cycles[i]; break }
+        }
+        if (!cyc) return
+        confirmRequested(
+            "Eliminar ciclo de riego",
+            "¿Eliminar el riego de las " + cyc.start + " (" + cyc.duration + " min) en " + g.name + " · Sector " + sectorId + "?",
+            "",
+            "Eliminar",
+            "crit",
+            function() {
+                var list = greenhouses.slice()
+                var target = getGh(ghId)
+                var tSec = target.sectors[0].id === sectorId ? target.sectors[0] : target.sectors[1]
+                var kept = []
+                for (var k = 0; k < tSec.cycles.length; ++k) {
+                    if (tSec.cycles[k].id !== cycleId) kept.push(tSec.cycles[k])
+                }
+                tSec.cycles = kept
+                commitGreenhouses(list)
+                appendLog(ghId, "Programa", "info", "Ciclo eliminado en Sector " + sectorId + " (" + cyc.start + ").")
+                toastRequested("Ciclo eliminado")
+            }
+        )
+    }
+
+    function requestSaveClimateSetpoints(ghId, minHeat, preMargin, ventOpen, shadeRad, maxHum) {
+        if (isNaN(minHeat) || isNaN(preMargin) || isNaN(ventOpen) || isNaN(shadeRad) || isNaN(maxHum)) {
+            return { ok: false, message: "Introduzca valores numéricos válidos en todas las consignas." }
+        }
+        if (minHeat >= ventOpen) {
+            return { ok: false, message: "La temperatura de calefacción debe ser inferior a la de ventilación." }
+        }
+        if (ventOpen - minHeat < 4) {
+            return { ok: false, message: "Mantenga al menos 4 °C de margen entre calefacción y ventilación." }
+        }
+        if (shadeRad < 300 || shadeRad > 950) {
+            return { ok: false, message: "Umbral de radiación fuera de rango (300–950 W/m²)." }
+        }
+        if (preMargin < 1 || preMargin > 5) {
+            return { ok: false, message: "El margen de pre-alerta debe estar entre 1 °C y 5 °C." }
+        }
+        var g = getGh(ghId)
+        confirmRequested(
+            "Confirmar cambios climáticos",
+            "Se actualizarán las consignas de " + g.name + " (" + g.crop + "). Los demás invernaderos no cambian.",
+            "Calefacción mín.: " + g.setpoints.minHeat + " °C -> " + minHeat + " °C\nVentilación: " + g.setpoints.ventOpen + " °C -> " + ventOpen + " °C\nMallas: " + g.setpoints.shadeRad + " -> " + shadeRad + " W/m²",
+            "Guardar",
+            "primary",
+            function() {
+                var list = greenhouses.slice()
+                var target = getGh(ghId)
+                target.setpoints = { minHeat: minHeat, preMargin: preMargin, ventOpen: ventOpen, shadeRad: shadeRad, maxHum: maxHum }
+                commitGreenhouses(list)
+                appendLog(ghId, "Consigna", "info", "Consignas actualizadas (Calef. " + minHeat + " °C, Vent. " + ventOpen + " °C, Mallas " + shadeRad + " W/m²).")
+                toastRequested("Consignas guardadas — " + target.name)
+            }
+        )
+        return { ok: true, message: "Consignas validadas correctamente." }
+    }
 }

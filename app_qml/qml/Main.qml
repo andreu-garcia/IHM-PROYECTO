@@ -7,6 +7,7 @@ import "components"
 import "alarms"
 import "supervision"
 import "trends"
+import "programming"
 
 ApplicationWindow {
     id: win
@@ -237,7 +238,7 @@ ApplicationWindow {
                             TrendsView {}
 
                             // 4 — C-05: Riego y programación
-                            Item {}
+                            IrrigationProgrammingView {}
                         }
                     }
                 }
