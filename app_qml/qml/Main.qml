@@ -5,6 +5,8 @@ import "theme"
 import "state"
 import "components"
 import "alarms"
+import "supervision"
+import "trends"
 
 ApplicationWindow {
     id: win
@@ -12,14 +14,13 @@ ApplicationWindow {
     title: "AgroControl — Supervisión de Invernaderos"
     color: "#181a17"
 
-    // En Caseta reservamos 40px para la barra discreta de pruebas del prototipo,
-    // dejando exactamente 1024x600 para la interfaz de campo.
     width: MockState.isCaseta ? 1024 : 1366
     height: MockState.isCaseta ? 640 : 820
     minimumWidth: 1024
     minimumHeight: 640
 
-    // Ajusta el tamaño de ventana al alternar entre Caseta y Oficina
+    property var pendingConfirmCallback: null
+
     Connections {
         target: MockState
         function onPlatformChanged() {
@@ -36,9 +37,19 @@ ApplicationWindow {
             toastBanner.visible = true
             toastTimer.restart()
         }
+        function onConfirmRequested(title, message, summary, confirmLabel, confirmTone, callback) {
+            confirmDialog.dialogTitle = title
+            confirmDialog.messageText = message
+            confirmDialog.summaryText = summary
+            confirmDialog.confirmLabel = confirmLabel
+            confirmDialog.confirmColor = confirmTone === "crit" ? Theme.crit
+                                       : (confirmTone === "warn" ? Theme.warn
+                                          : (confirmTone === "ok" ? Theme.ok : Theme.primary))
+            win.pendingConfirmCallback = callback
+            confirmDialog.open()
+        }
     }
 
-    // Botón compacto reutilizable para la barra superior de demostración del prototipo
     component DemoPill: Button {
         id: pill
         property string labelText: ""
@@ -71,7 +82,7 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
 
-        // Barra discreta de pruebas del prototipo navegable (Entrega 4)
+        // Barra discreta de pruebas del prototipo navegable
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 40
@@ -123,7 +134,7 @@ ApplicationWindow {
 
                 Text {
                     visible: win.width >= 1100
-                    text: "Pruebas de alarma:"
+                    text: "Pruebas:"
                     font.family: Theme.fontFamily
                     font.pixelSize: 11
                     color: Theme.consoleMuted
@@ -165,23 +176,13 @@ ApplicationWindow {
                 }
 
                 DemoPill {
-                    labelText: "Manual"
-                    activeState: MockState.manualActuatorCount > 0
-                    activeBg: Theme.manual
-                    onClicked: {
-                        MockState.manualActuatorCount = MockState.manualActuatorCount > 0 ? 0 : 1
-                        MockState.firstManualGhId = 3
-                    }
-                }
-
-                DemoPill {
                     labelText: "Restablecer"
                     onClicked: MockState.resetDemo()
                 }
             }
         }
 
-        // Contenedor de la aplicación (centrado 1024x600 en Caseta, pantalla completa en Oficina)
+        // Contenedor de la aplicación (1024x600 en Caseta, pantalla completa en Oficina)
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -199,21 +200,18 @@ ApplicationWindow {
                     anchors.fill: parent
                     spacing: 0
 
-                    // C-00: Barra superior persistente
                     TopBar {
                         Layout.fillWidth: true
                     }
 
-                    // C-00: Banner persistente de alarma prioritaria
                     AlarmBanner {
                         Layout.fillWidth: true
                     }
 
-                    // Área principal de vistas
                     Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.margins: MockState.isCaseta ? 12 : 16
+                        Layout.margins: MockState.isCaseta ? 10 : 14
 
                         StackLayout {
                             anchors.fill: parent
@@ -227,16 +225,16 @@ ApplicationWindow {
                             }
 
                             // 0 — C-01: Supervisión general
-                            Item {}
+                            SupervisionView {}
 
-                            // 1 — C-02: Detalle de invernadero
-                            Item {}
+                            // 1 — C-02: Detalle y control remoto
+                            GreenhouseDetailView {}
 
                             // 2 — C-03: Alarmas e histórico auditable
                             AlarmsView {}
 
                             // 3 — C-04: Tendencias e históricos
-                            Item {}
+                            TrendsView {}
 
                             // 4 — C-05: Riego y programación
                             Item {}
@@ -247,6 +245,14 @@ ApplicationWindow {
                 // C-06: Modal reutilizable transversal
                 ConfirmDialog {
                     id: confirmDialog
+                    onConfirmed: {
+                        if (win.pendingConfirmCallback) {
+                            var fn = win.pendingConfirmCallback
+                            win.pendingConfirmCallback = null
+                            fn()
+                        }
+                    }
+                    onRejected: win.pendingConfirmCallback = null
                 }
 
                 // Aviso temporal no intrusivo (Toast)

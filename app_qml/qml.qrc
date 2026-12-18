@@ -10,5 +10,13 @@
         <file>qml/components/ConfirmDialog.qml</file>
         <file>qml/alarms/AlarmBanner.qml</file>
         <file>qml/alarms/AlarmsView.qml</file>
+        <file>qml/supervision/ManualSwitch.qml</file>
+        <file>qml/supervision/GreenhouseCardCaseta.qml</file>
+        <file>qml/supervision/GreenhouseCardOficina.qml</file>
+        <file>qml/supervision/SupervisionView.qml</file>
+        <file>qml/supervision/GreenhouseDetailView.qml</file>
+        <file>qml/trends/SparklineCanvas.qml</file>
+        <file>qml/trends/TrendsChartCanvas.qml</file>
+        <file>qml/trends/TrendsView.qml</file>
     </qresource>
 </RCC>
