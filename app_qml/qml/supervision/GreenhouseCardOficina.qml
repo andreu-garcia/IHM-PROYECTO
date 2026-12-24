@@ -5,9 +5,9 @@ import QtQuick.Layouts
 import "../theme"
 import "../state"
 import "../components"
-import "../trends"
 
-// Tarjeta técnica de invernadero para Oficina (1920x1080)
+// Tarjeta de resumen aligerada para Oficina (1920x1080):
+// Reduce drásticamente el texto y muestra solo variables esenciales + iconos por excepción.
 Rectangle {
     id: card
     required property var gh
@@ -21,9 +21,21 @@ Rectangle {
         return Theme.ok
     }
 
+    function trendIcon(tr) {
+        if (tr === "bajando") return "trend-down"
+        if (tr === "subiendo") return "trend-up"
+        return "trend-flat"
+    }
+
+    function trendColor(tr) {
+        if (tr === "bajando") return Theme.crit
+        if (tr === "subiendo") return Theme.ok
+        return Theme.textMuted
+    }
+
     color: Theme.surface
     border.color: statusInfo.variant === "crit" ? Theme.critBorder : Theme.border
-    border.width: 1
+    border.width: statusInfo.variant === "crit" ? 2 : 1
     radius: Theme.radius
     clip: true
 
@@ -40,10 +52,10 @@ Rectangle {
         anchors.topMargin: 4
         spacing: 0
 
-        // Cabecera
+        // Cabecera limpia
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 62
+            Layout.preferredHeight: 54
             color: Theme.surfaceSubtle
 
             RowLayout {
@@ -76,35 +88,30 @@ Rectangle {
                         Text {
                             text: card.gh.name
                             font.family: Theme.fontFamily
-                            font.pixelSize: 16
+                            font.pixelSize: 15
                             font.bold: true
                             color: Theme.text
                         }
                     }
 
                     Text {
-                        text: "Cultivo: " + card.gh.crop + " · Radiación " + card.gh.radiation + " W/m²"
+                        text: card.gh.crop
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                         color: Theme.textMuted
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
                     }
                 }
 
-                ColumnLayout {
-                    spacing: 4
-                    StatusBadge {
-                        Layout.alignment: Qt.AlignRight
-                        text: card.statusInfo.text
-                        variant: card.statusInfo.variant
-                    }
-                    StatusBadge {
-                        Layout.alignment: Qt.AlignRight
-                        text: card.anyManual ? "Manual" : "Automático"
-                        variant: card.anyManual ? "manual" : "neutral"
-                        showDot: false
-                    }
+                // Por excepción: solo mostramos badge Manual si realmente hay algo en Manual
+                StatusBadge {
+                    visible: card.anyManual
+                    text: "Manual"
+                    variant: "manual"
+                }
+
+                StatusBadge {
+                    text: card.statusInfo.text
+                    variant: card.statusInfo.variant
                 }
             }
 
@@ -117,306 +124,249 @@ Rectangle {
             }
         }
 
-        // Cuerpo técnico
+        // Cuerpo conciso (3 bloques bien agrupados por Proximidad)
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.margins: 12
-            spacing: 9
+            Layout.margins: 10
+            spacing: 8
 
-            // Bloque temperatura o sensor sin datos
+            // 1) Bloque térmico + barra visual de rango óptimo
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 62
+                Layout.preferredHeight: 76
                 radius: Theme.radiusSm
                 color: card.gh.tempValid ? Theme.surfaceSubtle : Theme.sensorBg
                 border.color: card.gh.tempValid ? Theme.borderSubtle : Theme.sensorBorder
                 border.width: 1
 
-                RowLayout {
+                ColumnLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    spacing: 8
+                    anchors.margins: 10
+                    spacing: 6
 
-                    ColumnLayout {
+                    RowLayout {
                         Layout.fillWidth: true
-                        spacing: 1
+                        spacing: 8
 
-                        Text {
-                            text: card.gh.tempValid ? "TEMPERATURA INTERIOR" : "SENSOR SIN DATOS"
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 10
-                            font.bold: true
-                            font.letterSpacing: 0.4
-                            color: card.gh.tempValid ? Theme.textMuted : Theme.sensor
+                        AppIcon {
+                            name: card.gh.tempValid ? "thermometer" : "sensor-off"
+                            size: 22
+                            color: !card.gh.tempValid ? Theme.sensor
+                                   : (card.statusInfo.variant === "crit" ? Theme.crit
+                                      : (card.statusInfo.variant === "warn" ? Theme.warn : Theme.primary))
                         }
 
                         Text {
-                            visible: card.gh.tempValid
-                            text: card.gh.temp.toFixed(1) + " °C"
+                            text: card.gh.tempValid ? (card.gh.temp.toFixed(1) + " °C") : "Sin lectura"
                             font.family: Theme.monoFamily
-                            font.pixelSize: 26
+                            font.pixelSize: card.gh.tempValid ? 25 : 16
                             font.bold: true
-                            color: card.statusInfo.variant === "crit" ? Theme.crit
-                                   : (card.statusInfo.variant === "warn" ? Theme.warn : Theme.text)
+                            color: !card.gh.tempValid ? Theme.sensor
+                                   : (card.statusInfo.variant === "crit" ? Theme.crit
+                                      : (card.statusInfo.variant === "warn" ? Theme.warn : Theme.text))
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Row {
+                            visible: card.gh.tempValid
+                            spacing: 4
+                            AppIcon {
+                                name: card.trendIcon(card.gh.trend)
+                                size: 17
+                                color: card.trendColor(card.gh.trend)
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Text {
+                                text: card.gh.trend === "bajando" ? "Bajando"
+                                      : (card.gh.trend === "subiendo" ? "Subiendo" : "Estable")
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: card.trendColor(card.gh.trend)
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
                         }
 
                         Text {
                             visible: !card.gh.tempValid
-                            text: "Última lectura: " + card.gh.lastValidTemp.toFixed(1) + " °C (" + card.gh.lastValidTime + ")"
+                            text: card.gh.lastValidTemp.toFixed(1) + "°C (" + card.gh.lastValidTime + ")"
                             font.family: Theme.monoFamily
-                            font.pixelSize: 12
+                            font.pixelSize: 11
                             font.bold: true
                             color: Theme.sensor
                         }
                     }
 
-                    Rectangle {
-                        visible: card.gh.tempValid
-                        radius: 2
-                        implicitHeight: 24
-                        implicitWidth: trOfTxt.implicitWidth + 14
-                        color: card.gh.trend === "bajando" ? Theme.critBg
-                               : (card.gh.trend === "subiendo" ? Theme.okBg : Theme.surface)
-                        border.color: card.gh.trend === "bajando" ? Theme.critBorder
-                                      : (card.gh.trend === "subiendo" ? Theme.okBorder : Theme.border)
-                        border.width: 1
+                    // Barra visual limpia (solo extremos numéricos)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
 
                         Text {
-                            id: trOfTxt
-                            anchors.centerIn: parent
-                            text: card.gh.trend === "bajando" ? "Bajando"
-                                  : (card.gh.trend === "subiendo" ? "Subiendo" : "Estable")
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            text: card.gh.setpoints.minHeat + "°"
+                            font.family: Theme.monoFamily
+                            font.pixelSize: 10
                             font.bold: true
-                            color: card.gh.trend === "bajando" ? Theme.crit
-                                   : (card.gh.trend === "subiendo" ? Theme.ok : Theme.textSecondary)
+                            color: Theme.textMuted
+                        }
+
+                        Rectangle {
+                            id: rangeTrack
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 7
+                            radius: 2
+                            color: "#dcd6c9"
+
+                            readonly property real minFrac: Math.max(0, Math.min(1, card.gh.setpoints.minHeat / 40.0))
+                            readonly property real maxFrac: Math.max(0, Math.min(1, card.gh.setpoints.ventOpen / 40.0))
+                            readonly property real curFrac: Math.max(0.02, Math.min(0.98, (card.gh.tempValid ? card.gh.temp : card.gh.lastValidTemp) / 40.0))
+
+                            Rectangle {
+                                x: rangeTrack.width * rangeTrack.minFrac
+                                width: Math.max(8, rangeTrack.width * (rangeTrack.maxFrac - rangeTrack.minFrac))
+                                height: parent.height
+                                color: "#a9ccb5"
+                            }
+
+                            Rectangle {
+                                visible: card.gh.tempValid
+                                width: 10
+                                height: 11
+                                y: -2
+                                x: rangeTrack.width * rangeTrack.curFrac - 5
+                                radius: 2
+                                color: card.statusInfo.variant === "crit" ? Theme.crit
+                                       : (card.statusInfo.variant === "warn" ? Theme.warn : Theme.primary)
+                                border.color: Theme.surface
+                                border.width: 2
+                            }
+                        }
+
+                        Text {
+                            text: card.gh.setpoints.ventOpen + "°"
+                            font.family: Theme.monoFamily
+                            font.pixelSize: 10
+                            font.bold: true
+                            color: Theme.textMuted
                         }
                     }
                 }
             }
 
-            // Barra de rango térmico respecto a consignas (0..40 °C)
-            ColumnLayout {
+            // 2) Tira de 3 métricas icónicas (reemplaza 4 cajas de texto + sparkline)
+            RowLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: 6
 
-                RowLayout {
+                component MiniMetric: Rectangle {
+                    id: mm
+                    property string iconName: ""
+                    property color iconCol: Theme.primary
+                    property string valText: ""
+                    property color valCol: Theme.text
                     Layout.fillWidth: true
-                    Text {
-                        text: "Calef. " + card.gh.setpoints.minHeat + " °C"
-                        font.family: Theme.monoFamily
-                        font.pixelSize: 10
-                        font.bold: true
-                        color: Theme.textMuted
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: "Rango óptimo"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 10
-                        font.bold: true
-                        color: Theme.textMuted
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: "Vent. " + card.gh.setpoints.ventOpen + " °C"
-                        font.family: Theme.monoFamily
-                        font.pixelSize: 10
-                        font.bold: true
-                        color: Theme.textMuted
-                    }
-                }
-
-                Rectangle {
-                    id: rangeTrack
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 8
-                    radius: 2
-                    color: "#dcd6c9"
-
-                    readonly property real minFrac: Math.max(0, Math.min(1, card.gh.setpoints.minHeat / 40.0))
-                    readonly property real maxFrac: Math.max(0, Math.min(1, card.gh.setpoints.ventOpen / 40.0))
-                    readonly property real curFrac: Math.max(0.02, Math.min(0.98, (card.gh.tempValid ? card.gh.temp : card.gh.lastValidTemp) / 40.0))
-
-                    Rectangle {
-                        x: rangeTrack.width * rangeTrack.minFrac
-                        width: Math.max(8, rangeTrack.width * (rangeTrack.maxFrac - rangeTrack.minFrac))
-                        height: parent.height
-                        color: "#a9ccb5"
-                    }
-
-                    Rectangle {
-                        visible: card.gh.tempValid
-                        width: 10
-                        height: 12
-                        y: -2
-                        x: rangeTrack.width * rangeTrack.curFrac - 5
-                        radius: 2
-                        color: card.statusInfo.variant === "crit" ? Theme.crit
-                               : (card.statusInfo.variant === "warn" ? Theme.warn : Theme.primary)
-                        border.color: Theme.surface
-                        border.width: 2
-                    }
-                }
-            }
-
-            // Cuadrícula 2x2 de métricas
-            GridLayout {
-                Layout.fillWidth: true
-                columns: 2
-                columnSpacing: 7
-                rowSpacing: 7
-
-                component MetricTile: Rectangle {
-                    id: mTile
-                    property string lbl: ""
-                    property string val: ""
-                    property color valColor: Theme.text
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 44
+                    Layout.preferredHeight: 38
                     radius: Theme.radiusSm
                     color: Theme.surfaceSubtle
                     border.color: Theme.borderSubtle
                     border.width: 1
 
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 9
-                        anchors.rightMargin: 9
-                        anchors.topMargin: 5
-                        anchors.bottomMargin: 5
-                        spacing: 1
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 5
+                        AppIcon { name: mm.iconName; size: 15; color: mm.iconCol; anchors.verticalCenter: parent.verticalCenter }
                         Text {
-                            text: mTile.lbl
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 10
-                            font.bold: true
-                            color: Theme.textMuted
-                        }
-                        Text {
-                            text: mTile.val
+                            text: mm.valText
                             font.family: Theme.monoFamily
-                            font.pixelSize: 14
+                            font.pixelSize: 12
                             font.bold: true
-                            color: mTile.valColor
+                            color: mm.valCol
+                            anchors.verticalCenter: parent.verticalCenter
                         }
                     }
                 }
 
-                MetricTile { lbl: "HUMEDAD AIRE"; val: card.gh.humidity + " %" }
-                MetricTile { lbl: "ÚLTIMO RIEGO"; val: MockState.lastIrrigationOf(card.gh) }
-                MetricTile { lbl: "SUELO NORTE"; val: card.gh.sectors[0].soilHumidity + " %" }
-                MetricTile {
-                    lbl: "SUELO SUR"
-                    val: card.gh.sectors[1].soilHumidity + " %"
-                    valColor: card.gh.sectors[1].soilHumidity < 56 ? Theme.warn : Theme.text
+                MiniMetric { iconName: "droplet"; iconCol: Theme.activeEq; valText: card.gh.humidity + "%" }
+                MiniMetric {
+                    iconName: "soil"
+                    iconCol: Theme.primary
+                    valText: card.gh.sectors[0].soilHumidity + "/" + card.gh.sectors[1].soilHumidity + "%"
+                    valCol: card.gh.sectors[1].soilHumidity < 56 ? Theme.warn : Theme.text
                 }
+                MiniMetric { iconName: "sun"; iconCol: Theme.warn; valText: card.gh.radiation + " W" }
             }
 
-            // Mini sparkline 24h de humedad de suelo (Norte vs Sur)
-            Rectangle {
+            // 3) Tira icónica compacta de los 4 actuadores (diseño por excepción)
+            RowLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 32
-                radius: Theme.radiusSm
-                color: Theme.surfaceSubtle
-                border.color: Theme.borderSubtle
-                border.width: 1
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 9
-                    anchors.rightMargin: 9
-                    spacing: 8
-
-                    Text {
-                        text: "Suelo 24 h (N / S)"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 10
-                        font.bold: true
-                        color: Theme.textMuted
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    SparklineCanvas {
-                        Layout.preferredWidth: 150
-                        Layout.preferredHeight: 24
-                        ghId: card.gh.id
-                    }
-                }
-            }
-
-            // Resumen de actuadores (2x2 chips)
-            GridLayout {
-                Layout.fillWidth: true
-                columns: 2
-                columnSpacing: 6
-                rowSpacing: 5
+                spacing: 6
 
                 Repeater {
-                    model: ["calefaccion", "ventanas", "mallas", "bomba"]
+                    model: [
+                        { key: "calefaccion", icon: "flame",  tip: "Calef." },
+                        { key: "ventanas",    icon: "window", tip: "Vent." },
+                        { key: "mallas",      icon: "shade",  tip: "Malla" },
+                        { key: "bomba",       icon: "pump",   tip: "Bomba" }
+                    ]
 
                     delegate: Rectangle {
-                        id: chip
-                        required property string modelData
-                        readonly property var act: card.gh.actuators[chip.modelData]
-                        readonly property bool isFault: chip.modelData === "bomba" && card.gh.pumpFault
+                        id: actChip
+                        required property var modelData
+                        readonly property var act: card.gh.actuators[actChip.modelData.key]
+                        readonly property bool isFault: actChip.modelData.key === "bomba" && card.gh.pumpFault
                         readonly property bool isManual: act.mode === "manual"
                         readonly property bool isOn: act.on
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 26
-                        radius: 2
-                        color: chip.isFault ? Theme.critBg
-                               : (chip.isManual ? Theme.manualBg
-                                  : (chip.isOn ? Theme.activeEqSoft : Theme.surfaceSubtle))
-                        border.color: chip.isFault ? Theme.critBorder
-                                      : (chip.isManual ? Theme.manualBorder
-                                         : (chip.isOn ? Theme.activeEqBorder : Theme.borderSubtle))
+                        Layout.preferredHeight: 36
+                        radius: Theme.radiusSm
+                        color: actChip.isFault ? Theme.critBg
+                               : (actChip.isManual ? Theme.manualBg
+                                  : (actChip.isOn ? Theme.activeEqSoft : Theme.surfaceSubtle))
+                        border.color: actChip.isFault ? Theme.critBorder
+                                      : (actChip.isManual ? Theme.manualBorder
+                                         : (actChip.isOn ? Theme.activeEqBorder : Theme.borderSubtle))
                         border.width: 1
 
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 7
-                            anchors.rightMargin: 7
+                        Row {
+                            anchors.centerIn: parent
                             spacing: 4
 
-                            Text {
-                                text: chip.act.shortName
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 11
-                                font.bold: true
-                                color: chip.isFault ? Theme.crit
-                                       : (chip.isManual ? Theme.manual
-                                          : (chip.isOn ? Theme.activeEq : Theme.textSecondary))
+                            AppIcon {
+                                name: actChip.modelData.icon
+                                size: 15
+                                color: actChip.isFault ? Theme.crit
+                                       : (actChip.isManual ? Theme.manual
+                                          : (actChip.isOn ? Theme.activeEq : Theme.textMuted))
+                                anchors.verticalCenter: parent.verticalCenter
                             }
 
-                            Item { Layout.fillWidth: true }
-
                             Text {
-                                text: (chip.isFault ? "Averiada" : (chip.isOn ? chip.act.onText : chip.act.offText))
-                                      + (chip.isManual ? " · M" : "")
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 11
-                                font.bold: chip.isFault || chip.isManual || chip.isOn
-                                color: chip.isFault ? Theme.crit
-                                       : (chip.isManual ? Theme.manual
-                                          : (chip.isOn ? Theme.activeEq : Theme.textSecondary))
-                                elide: Text.ElideRight
+                                text: actChip.isFault ? "ERR"
+                                      : (actChip.isManual ? (actChip.isOn ? "ON·M" : "M")
+                                         : (actChip.isOn ? "ON" : "OFF"))
+                                font.family: Theme.monoFamily
+                                font.pixelSize: 10
+                                font.bold: true
+                                color: actChip.isFault ? Theme.crit
+                                       : (actChip.isManual ? Theme.manual
+                                          : (actChip.isOn ? Theme.activeEq : Theme.textMuted))
+                                anchors.verticalCenter: parent.verticalCenter
                             }
                         }
                     }
                 }
             }
+
+            Item { Layout.fillHeight: true }
         }
 
-        // Pie de acciones rápidas
+        // Pie de acciones con iconos claros
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 48
+            Layout.preferredHeight: 44
             color: Theme.surfaceSubtle
 
             Rectangle {
@@ -443,21 +393,20 @@ Rectangle {
                         radius: Theme.radiusSm
                         color: ctrlBtn.down ? Theme.primaryHover : Theme.primary
                     }
-                    contentItem: Text {
-                        text: "Control"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 12
-                        font.bold: true
+                    contentItem: ButtonLabel {
+                        iconName: "sliders"
+                        iconSize: 14
+                        text: "Detalle"
+                        fontSize: 12
                         color: "#ffffff"
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
                     }
                 }
 
                 Button {
                     id: trBtn
-                    Layout.fillWidth: true
                     Layout.preferredHeight: 32
+                    leftPadding: 10
+                    rightPadding: 10
                     onClicked: MockState.navigate("c04", card.gh.id)
 
                     background: Rectangle {
@@ -466,21 +415,21 @@ Rectangle {
                         border.color: Theme.borderStrong
                         border.width: 1
                     }
-                    contentItem: Text {
-                        text: "Tendencias"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 12
-                        font.bold: true
+                    contentItem: ButtonLabel {
+                        iconName: "chart"
+                        iconSize: 14
+                        text: "Gráfica"
+                        fontSize: 11
+                        spacing: 5
                         color: Theme.text
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
                     }
                 }
 
                 Button {
                     id: progBtn
-                    Layout.fillWidth: true
                     Layout.preferredHeight: 32
+                    leftPadding: 10
+                    rightPadding: 10
                     onClicked: MockState.navigate("c05", card.gh.id)
 
                     background: Rectangle {
@@ -489,14 +438,13 @@ Rectangle {
                         border.color: Theme.borderStrong
                         border.width: 1
                     }
-                    contentItem: Text {
-                        text: "Programar"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 12
-                        font.bold: true
+                    contentItem: ButtonLabel {
+                        iconName: "calendar"
+                        iconSize: 14
+                        text: "Riego"
+                        fontSize: 11
+                        spacing: 5
                         color: Theme.text
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
                     }
                 }
             }

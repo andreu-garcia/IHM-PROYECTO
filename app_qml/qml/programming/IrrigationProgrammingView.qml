@@ -6,7 +6,9 @@ import "../theme"
 import "../state"
 import "../components"
 
-// C-05: Riego (Caseta 1024x600) / Programación de Riego y Clima (Oficina 1920x1080)
+// C-05: Riego (Caseta 1024x600) / Programación Modular (Oficina 1920x1080)
+// - Consistencia interna: GreenhouseTabs arriba (igual que Supervisión y Tendencias).
+// - Oficina: modularizada en 2 submódulos mediante SubTabBar (Riego | Consignas climáticas).
 ColumnLayout {
     id: progView
     spacing: 0
@@ -33,124 +35,34 @@ ColumnLayout {
     Component.onCompleted: syncSetpointFields()
 
     function pumpStatusLabel() {
-        if (gh.pumpFault) return "Averiada (sin impulsión)"
-        if (hoaState === "on") return "En marcha (forzada manual)"
-        if (hoaState === "off") return "Parada (bloqueo manual)"
-        if (bomba.on) return "Impulsando agua (Automático)"
-        return "En espera (Automático)"
+        if (gh.pumpFault) return "Averiada"
+        if (hoaState === "on") return "Marcha manual"
+        if (hoaState === "off") return "Parada manual"
+        if (bomba.on) return "Impulsando (Auto)"
+        return "En espera (Auto)"
     }
 
     function sectorScheduleSummary(sec) {
-        if (!sec.cycles || sec.cycles.length === 0) return "Sin riegos programados"
+        if (!sec.cycles || sec.cycles.length === 0) return "Sin ciclos"
         var parts = []
         for (var i = 0; i < sec.cycles.length; ++i) {
-            parts.push(sec.cycles[i].start + " (" + sec.cycles[i].duration + " min)")
+            parts.push(sec.cycles[i].start + " (" + sec.cycles[i].duration + "m)")
         }
         return parts.join(" · ")
     }
 
     // =========================================================================
-    // PESTAÑAS DE CARPETA A ANCHO COMPLETO (Invernadero 1 | 2 | 3)
+    // PESTAÑAS UNIFICADAS POR INVERNADERO (GreenhouseTabs)
     // =========================================================================
-    RowLayout {
-        Layout.fillWidth: true
-        Layout.fillHeight: false
-        readonly property int tabH: MockState.isCaseta ? (progView.hasAlarmBanner ? 44 : 48) : 44
-        Layout.preferredHeight: tabH
-        Layout.minimumHeight: tabH
-        Layout.maximumHeight: tabH
-        spacing: 4
-        z: 2
-
-        Repeater {
-            model: MockState.greenhouses
-
-            delegate: Button {
-                id: fTab
-                required property var modelData
-                readonly property bool isAct: fTab.modelData.id === progView.gh.id
-                readonly property bool hasFault: fTab.modelData.pumpFault || fTab.modelData.waterCut
-
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                onClicked: MockState.navigate("c05", fTab.modelData.id)
-
-                background: Rectangle {
-                    color: fTab.isAct ? Theme.surface : Theme.surfaceRecessed
-                    border.color: fTab.isAct ? Theme.borderStrong : Theme.border
-                    border.width: 1
-                    radius: Theme.radius
-
-                    // Oculta el borde inferior de la pestaña activa para fundirla con el cuerpo de carpeta
-                    Rectangle {
-                        visible: fTab.isAct
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.leftMargin: 1
-                        anchors.rightMargin: 1
-                        height: 4
-                        color: Theme.surface
-                    }
-
-                    Rectangle {
-                        visible: fTab.isAct
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        height: 3
-                        color: Theme.primary
-                    }
-                }
-
-                contentItem: Row {
-                    anchors.centerIn: parent
-                    spacing: 8
-
-                    Rectangle {
-                        visible: fTab.hasFault
-                        width: 8
-                        height: 8
-                        radius: 1
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: Theme.crit
-                    }
-
-                    Text {
-                        text: fTab.modelData.name
-                        font.family: Theme.fontFamily
-                        font.pixelSize: MockState.isCaseta ? 14 : 13
-                        font.bold: true
-                        color: fTab.isAct ? Theme.text : Theme.textSecondary
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    Rectangle {
-                        radius: 2
-                        implicitHeight: 20
-                        implicitWidth: cropLbl.implicitWidth + 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: fTab.isAct ? Theme.primarySoft : Theme.surfaceSubtle
-                        border.color: fTab.isAct ? Theme.primaryBorder : Theme.borderSubtle
-                        border.width: 1
-
-                        Text {
-                            id: cropLbl
-                            anchors.centerIn: parent
-                            text: fTab.modelData.crop
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 11
-                            font.bold: true
-                            color: fTab.isAct ? Theme.primary : Theme.textMuted
-                        }
-                    }
-                }
-            }
-        }
+    GreenhouseTabs {
+        selectedId: progView.gh.id
+        showOverviewTab: false
+        statusMode: "irrigation"
+        onTabSelected: function(tabId) { MockState.navigate("c05", tabId) }
     }
 
     // =========================================================================
-    // CUERPO DE LA CARPETA (adaptado a Caseta vs Oficina)
+    // CUERPO DE LA CARPETA (Región Común)
     // =========================================================================
     Rectangle {
         Layout.fillWidth: true
@@ -162,7 +74,7 @@ ColumnLayout {
         radius: Theme.radius
 
         // ---------------------------------------------------------------------
-        // CASETA (1024x600): Bomba HOA + 2 sectores grandes en paralelo (0 scroll)
+        // CASETA (1024x600): Bomba HOA + 2 sectores táctiles en paralelo (0 scroll)
         // ---------------------------------------------------------------------
         ColumnLayout {
             visible: MockState.isCaseta
@@ -173,7 +85,7 @@ ColumnLayout {
             // Panel de bomba de riego HOA
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: progView.hasAlarmBanner ? 74 : 82
+                Layout.preferredHeight: progView.hasAlarmBanner ? 72 : 80
                 radius: Theme.radiusSm
                 color: progView.gh.pumpFault ? Theme.critBg
                        : (progView.hoaState !== "auto" ? Theme.manualBg : Theme.surfaceSubtle)
@@ -187,11 +99,28 @@ ColumnLayout {
                     anchors.rightMargin: 14
                     spacing: 12
 
+                    Rectangle {
+                        Layout.preferredWidth: 42
+                        Layout.preferredHeight: 42
+                        radius: Theme.radiusSm
+                        color: progView.gh.pumpFault ? Theme.critBg : (progView.bomba.on ? Theme.activeEqSoft : Theme.surface)
+                        border.color: progView.gh.pumpFault ? Theme.critBorder : (progView.bomba.on ? Theme.activeEqBorder : Theme.borderSubtle)
+                        border.width: 1
+
+                        AppIcon {
+                            anchors.centerIn: parent
+                            name: "pump"
+                            size: 22
+                            color: progView.gh.pumpFault ? Theme.crit : (progView.bomba.on ? Theme.activeEq : Theme.textSecondary)
+                        }
+                    }
+
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 4
+                        spacing: 3
 
                         RowLayout {
+                            Layout.fillWidth: true
                             spacing: 8
                             Text {
                                 text: "Bomba de riego"
@@ -200,34 +129,18 @@ ColumnLayout {
                                 font.bold: true
                                 color: Theme.text
                             }
-                            StatusBadge {
-                                visible: progView.gh.waterCut
-                                text: "Corte de agua"
-                                variant: "crit"
-                            }
-                            StatusBadge {
-                                visible: progView.gh.pumpFault
-                                text: "Averiada"
-                                variant: "crit"
-                            }
+                            StatusBadge { visible: progView.gh.waterCut; text: "Sin agua"; variant: "crit" }
+                            StatusBadge { visible: progView.gh.pumpFault; text: "Averiada"; variant: "crit" }
+                            Item { Layout.fillWidth: true }
                         }
 
-                        RowLayout {
-                            spacing: 7
-                            Rectangle {
-                                Layout.preferredWidth: 9
-                                Layout.preferredHeight: 9
-                                radius: 1
-                                color: progView.gh.pumpFault ? Theme.crit
-                                       : (progView.bomba.on ? Theme.activeEq : Theme.borderStrong)
-                            }
-                            Text {
-                                text: progView.pumpStatusLabel()
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 13
-                                font.bold: true
-                                color: progView.gh.pumpFault ? Theme.crit : Theme.textSecondary
-                            }
+                        Text {
+                            Layout.fillWidth: true
+                            text: progView.pumpStatusLabel()
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 13
+                            font.bold: true
+                            color: progView.gh.pumpFault ? Theme.crit : Theme.textSecondary
                         }
                     }
 
@@ -236,9 +149,7 @@ ColumnLayout {
                         stateKey: progView.hoaState
                         faultBlocked: progView.gh.pumpFault
                         buttonHeight: progView.hasAlarmBanner ? 44 : Theme.touchMin
-                        onChoiceSelected: function(choice) {
-                            MockState.setPumpHOA(progView.gh.id, choice)
-                        }
+                        onChoiceSelected: function(choice) { MockState.setPumpHOA(progView.gh.id, choice) }
                     }
                 }
             }
@@ -260,7 +171,7 @@ ColumnLayout {
                         radius: Theme.radiusSm
                         color: Theme.surfaceSubtle
                         border.color: cSecCard.modelData.valveOpen ? Theme.okBorder : Theme.border
-                        border.width: 1
+                        border.width: cSecCard.modelData.valveOpen ? 2 : 1
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -278,137 +189,129 @@ ColumnLayout {
                                     color: Theme.text
                                 }
                                 Item { Layout.fillWidth: true }
+                                StatusBadge { visible: cSecCard.modelData.valveOpen; text: "Regando"; variant: "ok" }
                                 StatusBadge {
-                                    visible: cSecCard.modelData.valveOpen
-                                    text: "Regando"
-                                    variant: "ok"
-                                }
-                                StatusBadge {
-                                    text: cSecCard.modelData.programPaused ? "Pausado" : "Programa activo"
+                                    text: cSecCard.modelData.programPaused ? "Pausado" : "Activo"
                                     variant: cSecCard.modelData.programPaused ? "warn" : "neutral"
                                     showDot: false
                                 }
                             }
 
+                            // 2 lecturas compactas con iconos
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
 
                                 Rectangle {
                                     Layout.fillWidth: true
-                                    Layout.preferredHeight: progView.hasAlarmBanner ? 58 : 66
+                                    Layout.preferredHeight: progView.hasAlarmBanner ? 56 : 64
                                     radius: Theme.radiusSm
                                     color: Theme.surface
                                     border.color: Theme.borderSubtle
                                     border.width: 1
 
-                                    ColumnLayout {
+                                    Row {
                                         anchors.centerIn: parent
-                                        spacing: 2
+                                        spacing: 8
+                                        AppIcon { name: "soil"; size: 22; color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
                                         Text {
-                                            Layout.alignment: Qt.AlignHCenter
-                                            text: "HUMEDAD SUELO"
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 10
-                                            font.bold: true
-                                            color: Theme.textMuted
-                                        }
-                                        Text {
-                                            Layout.alignment: Qt.AlignHCenter
                                             text: cSecCard.modelData.soilHumidity + " %"
                                             font.family: Theme.monoFamily
                                             font.pixelSize: 22
                                             font.bold: true
                                             color: cSecCard.modelData.soilHumidity < 56 ? Theme.warn : Theme.text
+                                            anchors.verticalCenter: parent.verticalCenter
                                         }
                                     }
                                 }
 
                                 Rectangle {
                                     Layout.fillWidth: true
-                                    Layout.preferredHeight: progView.hasAlarmBanner ? 58 : 66
+                                    Layout.preferredHeight: progView.hasAlarmBanner ? 56 : 64
                                     radius: Theme.radiusSm
                                     color: Theme.surface
                                     border.color: Theme.borderSubtle
                                     border.width: 1
 
-                                    ColumnLayout {
+                                    Row {
                                         anchors.centerIn: parent
-                                        spacing: 2
+                                        spacing: 8
+                                        AppIcon { name: "clock"; size: 20; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
                                         Text {
-                                            Layout.alignment: Qt.AlignHCenter
-                                            text: "ÚLTIMO RIEGO"
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 10
-                                            font.bold: true
-                                            color: Theme.textMuted
-                                        }
-                                        Text {
-                                            Layout.alignment: Qt.AlignHCenter
                                             text: cSecCard.modelData.lastIrrigation
                                             font.family: Theme.monoFamily
                                             font.pixelSize: 22
                                             font.bold: true
                                             color: Theme.text
+                                            anchors.verticalCenter: parent.verticalCenter
                                         }
                                     }
                                 }
                             }
 
-                            Text {
+                            RowLayout {
                                 Layout.fillWidth: true
-                                text: "Programado hoy: " + progView.sectorScheduleSummary(cSecCard.modelData)
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 13
-                                color: Theme.textSecondary
-                                elide: Text.ElideRight
+                                spacing: 6
+                                AppIcon { name: "calendar"; size: 15; color: Theme.textMuted }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: progView.sectorScheduleSummary(cSecCard.modelData)
+                                    font.family: Theme.monoFamily
+                                    font.pixelSize: 13
+                                    color: Theme.textSecondary
+                                    elide: Text.ElideRight
+                                }
                             }
 
                             Item { Layout.fillHeight: true }
 
-                            Button {
-                                id: cIrrBtn
+                            // Botones táctiles grandes (>= 48px) con iconos
+                            RowLayout {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: progView.hasAlarmBanner ? 44 : 50
-                                onClicked: MockState.forceQuickIrrigation(progView.gh.id, cSecCard.modelData.id)
+                                spacing: 8
 
-                                background: Rectangle {
-                                    radius: Theme.radiusSm
-                                    color: cSecCard.modelData.valveOpen
-                                           ? (cIrrBtn.down ? "#85151a" : Theme.crit)
-                                           : (cIrrBtn.down ? Theme.primaryHover : Theme.ok)
-                                }
-                                contentItem: Text {
-                                    text: cSecCard.modelData.valveOpen ? "Parar riego" : "Regar ahora"
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 14
-                                    font.bold: true
-                                    color: "#ffffff"
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-                            }
+                                Button {
+                                    id: cIrrBtn
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: Theme.touchMin
+                                    onClicked: MockState.forceQuickIrrigation(progView.gh.id, cSecCard.modelData.id)
 
-                            Button {
-                                id: cPauseBtn
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: progView.hasAlarmBanner ? 42 : 48
-                                onClicked: MockState.togglePauseSectorProgram(progView.gh.id, cSecCard.modelData.id)
-
-                                background: Rectangle {
-                                    radius: Theme.radiusSm
-                                    color: cPauseBtn.down ? Theme.surfaceRecessed : Theme.surface
-                                    border.color: Theme.borderStrong
-                                    border.width: 2
+                                    background: Rectangle {
+                                        radius: Theme.radiusSm
+                                        color: cSecCard.modelData.valveOpen
+                                               ? (cIrrBtn.down ? "#85151a" : Theme.crit)
+                                               : (cIrrBtn.down ? Theme.primaryHover : Theme.ok)
+                                    }
+                                    contentItem: ButtonLabel {
+                                        iconName: cSecCard.modelData.valveOpen ? "stop" : "play"
+                                        iconSize: 14
+                                        text: cSecCard.modelData.valveOpen ? "Parar" : "Regar ahora"
+                                        fontSize: 14
+                                        spacing: 7
+                                        color: "#ffffff"
+                                    }
                                 }
-                                contentItem: Text {
-                                    text: cSecCard.modelData.programPaused ? "Reanudar programa" : "Pausar programa"
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 13
-                                    font.bold: true
-                                    color: Theme.text
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
+
+                                Button {
+                                    id: cPauseBtn
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: Theme.touchMin
+                                    onClicked: MockState.togglePauseSectorProgram(progView.gh.id, cSecCard.modelData.id)
+
+                                    background: Rectangle {
+                                        radius: Theme.radiusSm
+                                        color: cPauseBtn.down ? Theme.surfaceRecessed : Theme.surface
+                                        border.color: Theme.borderStrong
+                                        border.width: 2
+                                    }
+                                    contentItem: ButtonLabel {
+                                        iconName: cSecCard.modelData.programPaused ? "play" : "pause"
+                                        iconSize: 13
+                                        text: cSecCard.modelData.programPaused ? "Reanudar" : "Pausar"
+                                        fontSize: 13
+                                        spacing: 7
+                                        color: Theme.text
+                                    }
                                 }
                             }
                         }
@@ -418,64 +321,67 @@ ColumnLayout {
         }
 
         // ---------------------------------------------------------------------
-        // OFICINA (1920x1080): Programación de riego + Cronograma 24h | Consignas climáticas
+        // OFICINA (1920x1080): Modularizada en 2 submódulos (Riego | Consignas clima)
         // ---------------------------------------------------------------------
-        RowLayout {
+        ColumnLayout {
             visible: !MockState.isCaseta
             anchors.fill: parent
             anchors.margins: 14
-            spacing: 14
+            spacing: 12
 
-            // Columna izquierda: Cronograma 24h + Ciclos por sector + Formulario nuevo ciclo
-            Rectangle {
+            // Barra de submódulo (separa Programación de Riego de Consignas Climáticas)
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+
+                SubTabBar {
+                    currentKey: MockState.programmingSubTab
+                    tabs: [
+                        { key: "irrigation", label: "Programación de Riego", icon: "droplet" },
+                        { key: "climate",    label: "Consignas Climáticas",  icon: "thermometer" }
+                    ]
+                    onTabActivated: function(k) { MockState.programmingSubTab = k }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Text {
+                    text: MockState.programmingSubTab === "irrigation"
+                          ? "Bomba única · Validación anti-solapamiento"
+                          : ("Umbrales automáticos · " + progView.gh.crop)
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 12
+                    color: Theme.textMuted
+                }
+            }
+
+            // =================================================================
+            // SUBMÓDULO 1 OFICINA: PROGRAMACIÓN DE RIEGO (sin scroll apretado)
+            // =================================================================
+            ColumnLayout {
+                visible: MockState.programmingSubTab === "irrigation"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.preferredWidth: 130
-                color: Theme.surface
-                border.color: Theme.border
-                border.width: 1
-                radius: Theme.radius
+                spacing: 12
 
-                Flickable {
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    contentHeight: leftCol.implicitHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
+                // Línea temporal global 24h
+                IrrigationTimeline24h {
+                    Layout.fillWidth: true
+                    highlightGhId: progView.gh.id
+                }
 
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 14
+
+                    // Izquierda: Sectores Norte y Sur
                     ColumnLayout {
-                        id: leftCol
-                        width: parent.width
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 135
                         spacing: 10
 
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Text {
-                                text: "PROGRAMACIÓN DE RIEGO — " + progView.gh.name.toUpperCase()
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 13
-                                font.bold: true
-                                font.letterSpacing: 0.4
-                                color: Theme.text
-                            }
-                            Item { Layout.fillWidth: true }
-                            Text {
-                                text: "Bomba única · Validación anti-solapamiento"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 11
-                                color: Theme.textMuted
-                            }
-                        }
-
-                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
-
-                        // Línea temporal 24h
-                        IrrigationTimeline24h {
-                            Layout.fillWidth: true
-                            highlightGhId: progView.gh.id
-                        }
-
-                        // Sectores y ciclos activos
                         Repeater {
                             model: progView.gh.sectors
 
@@ -483,23 +389,21 @@ ColumnLayout {
                                 id: ofSecBlock
                                 required property var modelData
                                 Layout.fillWidth: true
-                                implicitHeight: ofSecCol.implicitHeight + 18
+                                Layout.fillHeight: true
                                 radius: Theme.radiusSm
                                 color: Theme.surfaceSubtle
-                                border.color: Theme.borderSubtle
+                                border.color: Theme.border
                                 border.width: 1
 
                                 ColumnLayout {
-                                    id: ofSecCol
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.top: parent.top
-                                    anchors.margins: 9
-                                    spacing: 6
+                                    anchors.fill: parent
+                                    anchors.margins: 12
+                                    spacing: 8
 
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        spacing: 6
+                                        spacing: 8
+
                                         Text {
                                             text: "Sector " + ofSecBlock.modelData.id
                                             font.family: Theme.fontFamily
@@ -507,14 +411,30 @@ ColumnLayout {
                                             font.bold: true
                                             color: Theme.text
                                         }
+
+                                        Row {
+                                            spacing: 4
+                                            AppIcon { name: "soil"; size: 14; color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
+                                            Text {
+                                                text: ofSecBlock.modelData.soilHumidity + "%"
+                                                font.family: Theme.monoFamily
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                                color: Theme.textSecondary
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+                                        }
+
                                         StatusBadge {
                                             text: ofSecBlock.modelData.programPaused ? "Pausado" : "Activo"
                                             variant: ofSecBlock.modelData.programPaused ? "warn" : "ok"
                                             showDot: false
                                         }
+
                                         Item { Layout.fillWidth: true }
+
                                         Button {
-                                            implicitHeight: 28
+                                            implicitHeight: 30
                                             leftPadding: 10
                                             rightPadding: 10
                                             onClicked: MockState.togglePauseSectorProgram(progView.gh.id, ofSecBlock.modelData.id)
@@ -524,17 +444,18 @@ ColumnLayout {
                                                 border.color: Theme.borderStrong
                                                 border.width: 1
                                             }
-                                            contentItem: Text {
+                                            contentItem: ButtonLabel {
+                                                iconName: ofSecBlock.modelData.programPaused ? "play" : "pause"
+                                                iconSize: 11
                                                 text: ofSecBlock.modelData.programPaused ? "Reanudar" : "Pausar"
-                                                font.family: Theme.fontFamily
-                                                font.pixelSize: 11
-                                                font.bold: true
+                                                fontSize: 11
+                                                spacing: 5
                                                 color: Theme.text
-                                                verticalAlignment: Text.AlignVCenter
                                             }
                                         }
+
                                         Button {
-                                            implicitHeight: 28
+                                            implicitHeight: 30
                                             leftPadding: 10
                                             rightPadding: 10
                                             onClicked: MockState.forceQuickIrrigation(progView.gh.id, ofSecBlock.modelData.id)
@@ -542,13 +463,13 @@ ColumnLayout {
                                                 radius: Theme.radiusSm
                                                 color: ofSecBlock.modelData.valveOpen ? Theme.crit : Theme.ok
                                             }
-                                            contentItem: Text {
-                                                text: ofSecBlock.modelData.valveOpen ? "Parar" : "Regar ahora"
-                                                font.family: Theme.fontFamily
-                                                font.pixelSize: 11
-                                                font.bold: true
+                                            contentItem: ButtonLabel {
+                                                iconName: ofSecBlock.modelData.valveOpen ? "stop" : "play"
+                                                iconSize: 11
+                                                text: ofSecBlock.modelData.valveOpen ? "Parar" : "Regar"
+                                                fontSize: 11
+                                                spacing: 5
                                                 color: "#ffffff"
-                                                verticalAlignment: Text.AlignVCenter
                                             }
                                         }
                                     }
@@ -561,14 +482,18 @@ ColumnLayout {
                                         color: Theme.textMuted
                                     }
 
-                                    Repeater {
+                                    ListView {
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        clip: true
+                                        spacing: 6
                                         model: ofSecBlock.modelData.cycles
 
                                         delegate: Rectangle {
                                             id: cyRow
                                             required property var modelData
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 42
+                                            width: ListView.view ? ListView.view.width : 350
+                                            height: 44
                                             radius: Theme.radiusSm
                                             color: Theme.surface
                                             border.color: Theme.borderSubtle
@@ -580,10 +505,13 @@ ColumnLayout {
                                                 anchors.rightMargin: 8
                                                 spacing: 8
 
+                                                AppIcon { name: "clock"; size: 15; color: Theme.primary }
+
                                                 ColumnLayout {
                                                     Layout.fillWidth: true
                                                     spacing: 1
                                                     Text {
+                                                        Layout.fillWidth: true
                                                         text: cyRow.modelData.start + " · " + cyRow.modelData.duration + " min · " + cyRow.modelData.days
                                                         font.family: Theme.monoFamily
                                                         font.pixelSize: 12
@@ -591,7 +519,8 @@ ColumnLayout {
                                                         color: Theme.text
                                                     }
                                                     Text {
-                                                        text: "Condición: humedad suelo < " + cyRow.modelData.maxHum + "%"
+                                                        Layout.fillWidth: true
+                                                        text: "Si suelo < " + cyRow.modelData.maxHum + "%"
                                                         font.family: Theme.fontFamily
                                                         font.pixelSize: 11
                                                         color: Theme.textMuted
@@ -599,9 +528,8 @@ ColumnLayout {
                                                 }
 
                                                 Button {
-                                                    implicitHeight: 28
-                                                    leftPadding: 10
-                                                    rightPadding: 10
+                                                    implicitHeight: 30
+                                                    implicitWidth: 34
                                                     onClicked: MockState.deleteIrrigationCycle(progView.gh.id, ofSecBlock.modelData.id, cyRow.modelData.id)
                                                     background: Rectangle {
                                                         radius: Theme.radiusSm
@@ -609,302 +537,487 @@ ColumnLayout {
                                                         border.color: Theme.critBorder
                                                         border.width: 1
                                                     }
-                                                    contentItem: Text {
-                                                        text: "Eliminar"
-                                                        font.family: Theme.fontFamily
-                                                        font.pixelSize: 11
-                                                        font.bold: true
+                                                    contentItem: ButtonLabel {
+                                                        iconName: "trash"
+                                                        iconSize: 15
                                                         color: Theme.crit
-                                                        verticalAlignment: Text.AlignVCenter
                                                     }
                                                 }
                                             }
                                         }
+
+                                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                                     }
                                 }
                             }
                         }
+                    }
 
-                        // Formulario para añadir nuevo ciclo
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: formCol.implicitHeight + 20
-                            radius: Theme.radiusSm
-                            color: Theme.surfaceSubtle
-                            border.color: Theme.border
-                            border.width: 1
+                    // Derecha: Panel dedicado a añadir ciclo
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 95
+                        radius: Theme.radiusSm
+                        color: Theme.surfaceSubtle
+                        border.color: Theme.border
+                        border.width: 1
 
-                            ColumnLayout {
-                                id: formCol
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                anchors.margins: 10
-                                spacing: 8
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 14
+                            spacing: 10
 
+                            RowLayout {
+                                spacing: 7
+                                AppIcon { name: "plus"; size: 16; color: Theme.primary }
                                 Text {
-                                    text: "AÑADIR NUEVO CICLO DE RIEGO"
+                                    text: "NUEVO CICLO DE RIEGO"
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 12
+                                    font.pixelSize: 13
                                     font.bold: true
                                     color: Theme.text
                                 }
+                            }
 
-                                GridLayout {
-                                    Layout.fillWidth: true
-                                    columns: 2
-                                    columnSpacing: 10
-                                    rowSpacing: 8
+                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
 
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 3
-                                        Text { text: "Sector"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.textSecondary }
-                                        ComboBox {
-                                            id: fSector
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 34
-                                            model: ["Norte", "Sur"]
-                                        }
-                                    }
-
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 3
-                                        Text { text: "Hora de inicio (HH:MM)"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.textSecondary }
-                                        TextField {
-                                            id: fStart
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 34
-                                            text: "18:30"
-                                            font.family: Theme.monoFamily
-                                            font.pixelSize: 13
-                                        }
-                                    }
-
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 3
-                                        Text { text: "Duración (min)"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.textSecondary }
-                                        TextField {
-                                            id: fDur
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 34
-                                            text: "15"
-                                            font.family: Theme.monoFamily
-                                            font.pixelSize: 13
-                                        }
-                                    }
-
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 3
-                                        Text { text: "Regar solo si suelo < (%)"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.textSecondary }
-                                        TextField {
-                                            id: fMaxHum
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 34
-                                            text: "65"
-                                            font.family: Theme.monoFamily
-                                            font.pixelSize: 13
-                                        }
-                                    }
-                                }
-
-                                Rectangle {
-                                    visible: progView.irrValidationMsg.length > 0
-                                    Layout.fillWidth: true
-                                    implicitHeight: irrValTxt.implicitHeight + 14
+                            component StyledInput: TextField {
+                                id: sIn
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 36
+                                font.family: Theme.monoFamily
+                                font.pixelSize: 13
+                                color: Theme.text
+                                selectionColor: Theme.primarySoft
+                                selectedTextColor: Theme.text
+                                leftPadding: 10
+                                rightPadding: 10
+                                background: Rectangle {
                                     radius: Theme.radiusSm
-                                    color: progView.irrValidationError ? Theme.critBg : Theme.okBg
-                                    border.color: progView.irrValidationError ? Theme.critBorder : Theme.okBorder
-                                    border.width: 1
-
-                                    Text {
-                                        id: irrValTxt
-                                        anchors.fill: parent
-                                        anchors.margins: 7
-                                        text: progView.irrValidationMsg
-                                        wrapMode: Text.WordWrap
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                        color: progView.irrValidationError ? Theme.crit : Theme.ok
-                                    }
-                                }
-
-                                Button {
-                                    id: addCycBtn
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 36
-                                    onClicked: {
-                                        var res = MockState.requestAddIrrigationCycle(
-                                            progView.gh.id,
-                                            fSector.currentText,
-                                            fStart.text.trim(),
-                                            Number(fDur.text),
-                                            Number(fMaxHum.text),
-                                            "L-M-X-J-V-S-D"
-                                        )
-                                        progView.irrValidationError = !res.ok
-                                        progView.irrValidationMsg = res.message
-                                    }
-
-                                    background: Rectangle {
-                                        radius: Theme.radiusSm
-                                        color: addCycBtn.down ? Theme.primaryHover : Theme.primary
-                                    }
-                                    contentItem: Text {
-                                        text: "Validar y añadir ciclo de riego"
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 13
-                                        font.bold: true
-                                        color: "#ffffff"
-                                        horizontalAlignment: Text.AlignHCenter
-                                        verticalAlignment: Text.AlignVCenter
-                                    }
+                                    color: Theme.surface
+                                    border.color: sIn.activeFocus ? Theme.primary : Theme.borderStrong
+                                    border.width: sIn.activeFocus ? 2 : 1
                                 }
                             }
+
+                            GridLayout {
+                                Layout.fillWidth: true
+                                columns: 2
+                                columnSpacing: 10
+                                rowSpacing: 10
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 4
+                                    Text { text: "Sector"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.textSecondary }
+                                    ComboBox {
+                                        id: fSector
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 36
+                                        model: ["Norte", "Sur"]
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 13
+
+                                        background: Rectangle {
+                                            radius: Theme.radiusSm
+                                            color: Theme.surface
+                                            border.color: fSector.activeFocus ? Theme.primary : Theme.borderStrong
+                                            border.width: fSector.activeFocus ? 2 : 1
+                                        }
+                                        contentItem: Text {
+                                            leftPadding: 10
+                                            rightPadding: fSector.indicator.width + 8
+                                            text: fSector.displayText
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 13
+                                            font.bold: true
+                                            color: Theme.text
+                                            verticalAlignment: Text.AlignVCenter
+                                            elide: Text.ElideRight
+                                        }
+                                        indicator: AppIcon {
+                                            x: fSector.width - width - 10
+                                            y: (fSector.height - height) / 2
+                                            name: "chevron-down"
+                                            size: 16
+                                            color: Theme.textSecondary
+                                        }
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 4
+                                    Text { text: "Inicio (HH:MM)"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.textSecondary }
+                                    StyledInput { id: fStart; text: "18:30" }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 4
+                                    Text { text: "Duración (min)"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.textSecondary }
+                                    StyledInput { id: fDur; text: "15" }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 4
+                                    Text { text: "Suelo máx. (%)"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.textSecondary }
+                                    StyledInput { id: fMaxHum; text: "65" }
+                                }
+                            }
+
+                            Rectangle {
+                                visible: progView.irrValidationMsg.length > 0
+                                Layout.fillWidth: true
+                                implicitHeight: irrValTxt.implicitHeight + 14
+                                radius: Theme.radiusSm
+                                color: progView.irrValidationError ? Theme.critBg : Theme.okBg
+                                border.color: progView.irrValidationError ? Theme.critBorder : Theme.okBorder
+                                border.width: 1
+
+                                Text {
+                                    id: irrValTxt
+                                    anchors.fill: parent
+                                    anchors.margins: 7
+                                    text: progView.irrValidationMsg
+                                    wrapMode: Text.WordWrap
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                    color: progView.irrValidationError ? Theme.crit : Theme.ok
+                                }
+                            }
+
+                            Button {
+                                id: addCycBtn
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 38
+                                onClicked: {
+                                    var res = MockState.requestAddIrrigationCycle(
+                                        progView.gh.id,
+                                        fSector.currentText,
+                                        fStart.text.trim(),
+                                        Number(fDur.text),
+                                        Number(fMaxHum.text),
+                                        "L-M-X-J-V-S-D"
+                                    )
+                                    progView.irrValidationError = !res.ok
+                                    progView.irrValidationMsg = res.message
+                                }
+
+                                background: Rectangle {
+                                    radius: Theme.radiusSm
+                                    color: addCycBtn.down ? Theme.primaryHover : Theme.primary
+                                }
+                                contentItem: ButtonLabel {
+                                    iconName: "plus"
+                                    iconSize: 15
+                                    text: "Validar y añadir"
+                                    fontSize: 13
+                                    spacing: 7
+                                    color: "#ffffff"
+                                }
+                            }
+
+                            Item { Layout.fillHeight: true }
                         }
                     }
-
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                 }
             }
 
-            // Columna derecha: Consignas climáticas del invernadero
-            Rectangle {
+            // =================================================================
+            // SUBMÓDULO 2 OFICINA: CONSIGNAS CLIMÁTICAS (despejado y visual)
+            // =================================================================
+            RowLayout {
+                visible: MockState.programmingSubTab === "climate"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.preferredWidth: 100
-                color: Theme.surface
-                border.color: Theme.border
-                border.width: 1
-                radius: Theme.radius
+                spacing: 14
 
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 10
+                // Izquierda: Formulario estructurado con iconos
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: 135
+                    radius: Theme.radiusSm
+                    color: Theme.surfaceSubtle
+                    border.color: Theme.border
+                    border.width: 1
 
-                    Text {
-                        text: "CONSIGNAS CLIMÁTICAS — " + progView.gh.name.toUpperCase()
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 13
-                        font.bold: true
-                        font.letterSpacing: 0.4
-                        color: Theme.text
-                    }
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 16
+                        spacing: 12
 
-                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
+                        RowLayout {
+                            spacing: 8
+                            AppIcon { name: "sliders"; size: 17; color: Theme.primary }
+                            Text {
+                                text: "UMBRALES DE AUTOMATIZACIÓN — " + progView.gh.name.toUpperCase()
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 13
+                                font.bold: true
+                                color: Theme.text
+                            }
+                        }
 
-                    Text {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: "Ajuste los umbrales de automatización para " + progView.gh.crop + ". Los cambios se aplican únicamente a este invernadero tras confirmación."
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 12
-                        color: Theme.textSecondary
-                    }
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
 
-                    GridLayout {
-                        Layout.fillWidth: true
-                        columns: 2
-                        columnSpacing: 10
-                        rowSpacing: 10
-
-                        ColumnLayout {
+                        component ClimInput: TextField {
+                            id: cIn
                             Layout.fillWidth: true
-                            spacing: 3
-                            Text { text: "Calefacción mín. (°C)"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.textSecondary }
-                            TextField { id: fMinHeat; Layout.fillWidth: true; Layout.preferredHeight: 36; font.family: Theme.monoFamily; font.pixelSize: 13 }
+                            Layout.preferredHeight: 38
+                            font.family: Theme.monoFamily
+                            font.pixelSize: 14
+                            color: Theme.text
+                            selectionColor: Theme.primarySoft
+                            selectedTextColor: Theme.text
+                            leftPadding: 10
+                            rightPadding: 10
+                            background: Rectangle {
+                                radius: Theme.radiusSm
+                                color: Theme.surface
+                                border.color: cIn.activeFocus ? Theme.primary : Theme.borderStrong
+                                border.width: cIn.activeFocus ? 2 : 1
+                            }
                         }
 
-                        ColumnLayout {
+                        GridLayout {
                             Layout.fillWidth: true
-                            spacing: 3
-                            Text { text: "Margen pre-alerta (°C)"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.textSecondary }
-                            TextField { id: fPreMargin; Layout.fillWidth: true; Layout.preferredHeight: 36; font.family: Theme.monoFamily; font.pixelSize: 13 }
+                            columns: 2
+                            columnSpacing: 14
+                            rowSpacing: 12
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                Row {
+                                    spacing: 5
+                                    AppIcon { name: "flame"; size: 14; color: Theme.crit; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Calefacción mín. (°C)"; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                ClimInput { id: fMinHeat }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                Row {
+                                    spacing: 5
+                                    AppIcon { name: "warn"; size: 14; color: Theme.warn; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Margen pre-alerta (°C)"; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                ClimInput { id: fPreMargin }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                Row {
+                                    spacing: 5
+                                    AppIcon { name: "window"; size: 14; color: Theme.activeEq; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Ventilación (°C)"; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                ClimInput { id: fVentOpen }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                Row {
+                                    spacing: 5
+                                    AppIcon { name: "shade"; size: 14; color: Theme.warn; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Mallas radiación (W/m²)"; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                ClimInput { id: fShadeRad }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                Layout.columnSpan: 2
+                                spacing: 4
+                                Row {
+                                    spacing: 5
+                                    AppIcon { name: "droplet"; size: 14; color: Theme.activeEq; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: "Humedad relativa máx. (%)"; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+                                }
+                                ClimInput { id: fMaxHumAir }
+                            }
                         }
 
-                        ColumnLayout {
+                        Rectangle {
+                            visible: progView.climateValidationMsg.length > 0
                             Layout.fillWidth: true
-                            spacing: 3
-                            Text { text: "Apertura ventanas (°C)"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.textSecondary }
-                            TextField { id: fVentOpen; Layout.fillWidth: true; Layout.preferredHeight: 36; font.family: Theme.monoFamily; font.pixelSize: 13 }
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 3
-                            Text { text: "Mallas radiación (W/m²)"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.textSecondary }
-                            TextField { id: fShadeRad; Layout.fillWidth: true; Layout.preferredHeight: 36; font.family: Theme.monoFamily; font.pixelSize: 13 }
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            Layout.columnSpan: 2
-                            spacing: 3
-                            Text { text: "Humedad relativa máxima aire (%)"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.textSecondary }
-                            TextField { id: fMaxHumAir; Layout.fillWidth: true; Layout.preferredHeight: 36; font.family: Theme.monoFamily; font.pixelSize: 13 }
-                        }
-                    }
-
-                    Rectangle {
-                        visible: progView.climateValidationMsg.length > 0
-                        Layout.fillWidth: true
-                        implicitHeight: climValTxt.implicitHeight + 14
-                        radius: Theme.radiusSm
-                        color: progView.climateValidationError ? Theme.critBg : Theme.okBg
-                        border.color: progView.climateValidationError ? Theme.critBorder : Theme.okBorder
-                        border.width: 1
-
-                        Text {
-                            id: climValTxt
-                            anchors.fill: parent
-                            anchors.margins: 7
-                            text: progView.climateValidationMsg
-                            wrapMode: Text.WordWrap
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 12
-                            font.bold: true
-                            color: progView.climateValidationError ? Theme.crit : Theme.ok
-                        }
-                    }
-
-                    Button {
-                        id: saveClimBtn
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 38
-                        onClicked: {
-                            var res = MockState.requestSaveClimateSetpoints(
-                                progView.gh.id,
-                                Number(fMinHeat.text),
-                                Number(fPreMargin.text),
-                                Number(fVentOpen.text),
-                                Number(fShadeRad.text),
-                                Number(fMaxHumAir.text)
-                            )
-                            progView.climateValidationError = !res.ok
-                            progView.climateValidationMsg = res.message
-                        }
-
-                        background: Rectangle {
+                            implicitHeight: climValTxt.implicitHeight + 14
                             radius: Theme.radiusSm
-                            color: saveClimBtn.down ? Theme.primaryHover : Theme.primary
-                        }
-                        contentItem: Text {
-                            text: "Guardar consignas climáticas"
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 13
-                            font.bold: true
-                            color: "#ffffff"
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                        }
-                    }
+                            color: progView.climateValidationError ? Theme.critBg : Theme.okBg
+                            border.color: progView.climateValidationError ? Theme.critBorder : Theme.okBorder
+                            border.width: 1
 
-                    Item { Layout.fillHeight: true }
+                            Text {
+                                id: climValTxt
+                                anchors.fill: parent
+                                anchors.margins: 7
+                                text: progView.climateValidationMsg
+                                wrapMode: Text.WordWrap
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 12
+                                font.bold: true
+                                color: progView.climateValidationError ? Theme.crit : Theme.ok
+                            }
+                        }
+
+                        Button {
+                            id: saveClimBtn
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 40
+                            onClicked: {
+                                var res = MockState.requestSaveClimateSetpoints(
+                                    progView.gh.id,
+                                    Number(fMinHeat.text),
+                                    Number(fPreMargin.text),
+                                    Number(fVentOpen.text),
+                                    Number(fShadeRad.text),
+                                    Number(fMaxHumAir.text)
+                                )
+                                progView.climateValidationError = !res.ok
+                                progView.climateValidationMsg = res.message
+                            }
+
+                            background: Rectangle {
+                                radius: Theme.radiusSm
+                                color: saveClimBtn.down ? Theme.primaryHover : Theme.primary
+                            }
+                            contentItem: ButtonLabel {
+                                iconName: "check"
+                                iconSize: 15
+                                text: "Guardar consignas"
+                                fontSize: 13
+                                spacing: 7
+                                color: "#ffffff"
+                            }
+                        }
+
+                        Item { Layout.fillHeight: true }
+                    }
+                }
+
+                // Derecha: Vista visual en tiempo real de la banda térmica configurada
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: 95
+                    radius: Theme.radiusSm
+                    color: Theme.surfaceSubtle
+                    border.color: Theme.border
+                    border.width: 1
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 16
+                        spacing: 14
+
+                        RowLayout {
+                            spacing: 7
+                            AppIcon { name: "thermometer"; size: 17; color: Theme.primary }
+                            Text {
+                                text: "BANDA TÉRMICA · " + progView.gh.crop.toUpperCase()
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 13
+                                font.bold: true
+                                color: Theme.text
+                            }
+                        }
+
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
+
+                        // Esquema visual 0..40 °C
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Rectangle {
+                                id: previewBar
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 24
+                                radius: Theme.radiusSm
+                                color: "#dcd6c9"
+                                clip: true
+
+                                readonly property real minVal: isNaN(Number(fMinHeat.text)) ? progView.gh.setpoints.minHeat : Number(fMinHeat.text)
+                                readonly property real preVal: minVal + (isNaN(Number(fPreMargin.text)) ? progView.gh.setpoints.preMargin : Number(fPreMargin.text))
+                                readonly property real ventVal: isNaN(Number(fVentOpen.text)) ? progView.gh.setpoints.ventOpen : Number(fVentOpen.text)
+
+                                // Zona calefacción
+                                Rectangle {
+                                    x: 0
+                                    width: previewBar.width * Math.max(0, Math.min(1, previewBar.minVal / 40.0))
+                                    height: parent.height
+                                    color: Theme.critBorder
+                                }
+
+                                // Zona pre-alerta
+                                Rectangle {
+                                    x: previewBar.width * Math.max(0, Math.min(1, previewBar.minVal / 40.0))
+                                    width: previewBar.width * Math.max(0, Math.min(1, (previewBar.preVal - previewBar.minVal) / 40.0))
+                                    height: parent.height
+                                    color: Theme.warnBorder
+                                }
+
+                                // Zona confort
+                                Rectangle {
+                                    x: previewBar.width * Math.max(0, Math.min(1, previewBar.preVal / 40.0))
+                                    width: previewBar.width * Math.max(0, Math.min(1, (previewBar.ventVal - previewBar.preVal) / 40.0))
+                                    height: parent.height
+                                    color: Theme.okBorder
+                                }
+
+                                // Zona ventilación
+                                Rectangle {
+                                    x: previewBar.width * Math.max(0, Math.min(1, previewBar.ventVal / 40.0))
+                                    width: Math.max(0, previewBar.width - x)
+                                    height: parent.height
+                                    color: Theme.activeEqBorder
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: "0 °C"; font.family: Theme.monoFamily; font.pixelSize: 10; color: Theme.textMuted }
+                                Item { Layout.fillWidth: true }
+                                Text { text: "20 °C"; font.family: Theme.monoFamily; font.pixelSize: 10; color: Theme.textMuted }
+                                Item { Layout.fillWidth: true }
+                                Text { text: "40 °C"; font.family: Theme.monoFamily; font.pixelSize: 10; color: Theme.textMuted }
+                            }
+                        }
+
+                        // Leyenda visual compacta
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            component LegendRow: RowLayout {
+                                id: lRow
+                                property color swatch: Theme.primary
+                                property string title: ""
+                                property string rule: ""
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Rectangle { Layout.preferredWidth: 12; Layout.preferredHeight: 12; radius: 2; color: lRow.swatch }
+                                Text { text: lRow.title; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.text; Layout.preferredWidth: 96 }
+                                Text { text: lRow.rule; font.family: Theme.monoFamily; font.pixelSize: 12; color: Theme.textSecondary; Layout.fillWidth: true }
+                            }
+
+                            LegendRow { swatch: Theme.critBorder; title: "Calefacción"; rule: "< " + fMinHeat.text + " °C" }
+                            LegendRow { swatch: Theme.warnBorder; title: "Pre-alerta"; rule: "+" + fPreMargin.text + " °C margen" }
+                            LegendRow { swatch: Theme.okBorder; title: "Rango óptimo"; rule: fMinHeat.text + " – " + fVentOpen.text + " °C" }
+                            LegendRow { swatch: Theme.activeEqBorder; title: "Ventilación"; rule: "> " + fVentOpen.text + " °C" }
+                        }
+
+                        Item { Layout.fillHeight: true }
+                    }
                 }
             }
         }

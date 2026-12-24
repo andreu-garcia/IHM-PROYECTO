@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import "../theme"
 import "../state"
 
-// C-00: Consola superior anodizada con distribución fija en 3 zonas (las pestañas nunca se desplazan)
+// C-00: Consola superior anodizada con distribución fija en 3 zonas e iconografía clara
 Rectangle {
     id: topBar
     color: Theme.consoleBg
@@ -27,30 +27,18 @@ Rectangle {
         spacing: 9
 
         Rectangle {
-            Layout.preferredWidth: 30
-            Layout.preferredHeight: 30
+            Layout.preferredWidth: 32
+            Layout.preferredHeight: 32
             radius: 3
             color: Theme.primary
             border.color: "#3c7c61"
             border.width: 1
 
-            Canvas {
+            AppIcon {
                 anchors.centerIn: parent
-                width: 18
-                height: 18
-                onPaint: {
-                    var ctx = getContext("2d")
-                    ctx.clearRect(0, 0, width, height)
-                    ctx.strokeStyle = "#e8f5ee"
-                    ctx.lineWidth = 1.8
-                    ctx.lineCap = "round"
-                    ctx.lineJoin = "round"
-                    ctx.beginPath()
-                    ctx.moveTo(2, 15); ctx.lineTo(16, 15)
-                    ctx.moveTo(3.5, 15); ctx.lineTo(3.5, 7); ctx.lineTo(9, 3); ctx.lineTo(14.5, 7); ctx.lineTo(14.5, 15)
-                    ctx.moveTo(6.5, 15); ctx.lineTo(6.5, 10.5); ctx.lineTo(11.5, 10.5); ctx.lineTo(11.5, 15)
-                    ctx.stroke()
-                }
+                name: "greenhouse"
+                size: 20
+                color: "#e8f5ee"
             }
         }
 
@@ -61,26 +49,6 @@ Rectangle {
             font.bold: true
             font.letterSpacing: 0.8
             color: Theme.consoleText
-        }
-
-        Rectangle {
-            visible: !MockState.isCaseta
-            color: Theme.consoleSurface
-            border.color: Theme.consoleBorder
-            border.width: 1
-            radius: 2
-            implicitHeight: 20
-            implicitWidth: platLbl.implicitWidth + 12
-
-            Text {
-                id: platLbl
-                anchors.centerIn: parent
-                text: "OFICINA 1920x1080"
-                font.family: Theme.monoFamily
-                font.pixelSize: 10
-                font.bold: true
-                color: Theme.consoleMuted
-            }
         }
     }
 
@@ -93,14 +61,15 @@ Rectangle {
             id: tabBtn
             property string viewKey: ""
             property string labelText: ""
+            property string iconName: ""
             property int badgeCount: 0
             property bool badgeWarn: false
             readonly property bool isSelected: MockState.currentView === viewKey
                                                || (viewKey === "c01" && MockState.currentView === "c02")
 
             implicitHeight: MockState.isCaseta ? 48 : 42
-            leftPadding: 15
-            rightPadding: 15
+            leftPadding: 14
+            rightPadding: 14
             hoverEnabled: true
 
             onClicked: MockState.navigate(viewKey)
@@ -123,35 +92,49 @@ Rectangle {
                 }
             }
 
-            contentItem: Row {
-                spacing: 7
-                anchors.centerIn: parent
+            contentItem: Item {
+                implicitWidth: navInnerRow.implicitWidth
+                implicitHeight: navInnerRow.implicitHeight
 
-                Text {
-                    text: tabBtn.labelText
-                    font.family: Theme.fontFamily
-                    font.pixelSize: MockState.isCaseta ? 14 : 13
-                    font.bold: true
-                    color: tabBtn.isSelected ? Theme.text : (tabBtn.hovered ? "#ffffff" : "#b9b4a8")
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+                Row {
+                    id: navInnerRow
+                    spacing: 7
+                    anchors.centerIn: parent
 
-                Rectangle {
-                    visible: tabBtn.badgeCount > 0
-                    width: Math.max(20, cntTxt.implicitWidth + 8)
-                    height: 19
-                    radius: 2
-                    color: tabBtn.badgeWarn ? Theme.warn : Theme.crit
-                    anchors.verticalCenter: parent.verticalCenter
+                    AppIcon {
+                        visible: tabBtn.iconName.length > 0
+                        name: tabBtn.iconName
+                        size: MockState.isCaseta ? 18 : 16
+                        color: tabBtn.isSelected ? Theme.primary : (tabBtn.hovered ? "#ffffff" : "#b9b4a8")
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
 
                     Text {
-                        id: cntTxt
-                        anchors.centerIn: parent
-                        text: String(tabBtn.badgeCount)
-                        font.family: Theme.monoFamily
-                        font.pixelSize: 11
+                        text: tabBtn.labelText
+                        font.family: Theme.fontFamily
+                        font.pixelSize: MockState.isCaseta ? 14 : 13
                         font.bold: true
-                        color: "#ffffff"
+                        color: tabBtn.isSelected ? Theme.text : (tabBtn.hovered ? "#ffffff" : "#b9b4a8")
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Rectangle {
+                        visible: tabBtn.badgeCount > 0
+                        width: Math.max(20, cntTxt.implicitWidth + 8)
+                        height: 19
+                        radius: 2
+                        color: tabBtn.badgeWarn ? Theme.warn : Theme.crit
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Text {
+                            id: cntTxt
+                            anchors.centerIn: parent
+                            text: String(tabBtn.badgeCount)
+                            font.family: Theme.monoFamily
+                            font.pixelSize: 11
+                            font.bold: true
+                            color: "#ffffff"
+                        }
                     }
                 }
             }
@@ -159,11 +142,13 @@ Rectangle {
 
         NavTabButton {
             viewKey: "c01"
+            iconName: "greenhouse"
             labelText: MockState.isCaseta ? "Invernaderos" : "Supervisión"
         }
 
         NavTabButton {
             viewKey: "c03"
+            iconName: "bell"
             labelText: "Alarmas"
             badgeCount: MockState.activeAlarms.length
             badgeWarn: MockState.activeAlarms.length > 0 && MockState.activeAlarms[0].severity !== "crit"
@@ -172,16 +157,18 @@ Rectangle {
         NavTabButton {
             visible: !MockState.isCaseta
             viewKey: "c04"
+            iconName: "chart"
             labelText: "Tendencias"
         }
 
         NavTabButton {
             viewKey: "c05"
+            iconName: MockState.isCaseta ? "droplet" : "calendar"
             labelText: MockState.isCaseta ? "Riego" : "Programación"
         }
     }
 
-    // Zona derecha: Indicador Manual persistente (RF-15) + Pantalla LCD exterior
+    // Zona derecha: Indicador Manual persistente (RF-15) + LCD exterior icónico
     RowLayout {
         anchors.right: parent.right
         anchors.rightMargin: 14
@@ -192,9 +179,12 @@ Rectangle {
             id: manualBtn
             visible: MockState.manualActuatorCount > 0
             implicitHeight: MockState.isCaseta ? 46 : 38
-            leftPadding: 11
-            rightPadding: 11
-            onClicked: MockState.navigate(MockState.isCaseta ? "c01" : "c02", MockState.firstManualGhId)
+            leftPadding: 10
+            rightPadding: 10
+            onClicked: {
+                MockState.detailSubTab = "actuators"
+                MockState.navigate("c02", MockState.firstManualGhId)
+            }
 
             background: Rectangle {
                 radius: 3
@@ -202,50 +192,81 @@ Rectangle {
                 border.color: "#e68857"
                 border.width: 2
             }
-            contentItem: Text {
+            contentItem: ButtonLabel {
+                iconName: "hand"
+                iconSize: 15
                 text: MockState.manualActuatorCount === 1
-                      ? ("MANUAL: INV-0" + MockState.firstManualGhId)
-                      : (MockState.manualActuatorCount + " EN MANUAL")
-                font.family: Theme.fontFamily
-                font.pixelSize: 12
-                font.bold: true
+                      ? ("INV-0" + MockState.firstManualGhId)
+                      : (MockState.manualActuatorCount + " MANUAL")
+                fontSize: 12
                 color: "#ffffff"
-                verticalAlignment: Text.AlignVCenter
             }
         }
 
+        // LCD exterior compacto basado en iconos (elimina prefijos textuales "Exterior / Ext / HR")
         Rectangle {
             color: "#141714"
             border.color: "#353b34"
             border.width: 1
             radius: 3
             implicitHeight: 40
-            implicitWidth: extCol.implicitWidth + 20
+            implicitWidth: extRow.implicitWidth + 18
 
-            Column {
-                id: extCol
+            RowLayout {
+                id: extRow
                 anchors.centerIn: parent
-                spacing: 1
+                spacing: MockState.isCaseta ? 10 : 12
 
-                Text {
-                    anchors.right: parent.right
-                    text: MockState.isCaseta
-                          ? ("Exterior " + MockState.exteriorTemp.toFixed(1) + " °C")
-                          : ("Ext: " + MockState.exteriorTemp.toFixed(1) + " °C · " + MockState.exteriorHumidity + "% HR")
-                    font.family: Theme.monoFamily
-                    font.pixelSize: 12
-                    font.bold: true
-                    color: Theme.consoleText
+                Row {
+                    spacing: 4
+                    AppIcon { name: "thermometer"; size: 14; color: Theme.consoleMuted; anchors.verticalCenter: parent.verticalCenter }
+                    Text {
+                        text: MockState.exteriorTemp.toFixed(1) + "°C"
+                        font.family: Theme.monoFamily
+                        font.pixelSize: 12
+                        font.bold: true
+                        color: Theme.consoleText
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
                 }
 
-                Text {
-                    anchors.right: parent.right
-                    text: MockState.isCaseta
-                          ? MockState.clockText
-                          : (MockState.clockText + " · " + MockState.exteriorRadiation + " W/m²")
-                    font.family: Theme.monoFamily
-                    font.pixelSize: 11
-                    color: Theme.consoleMuted
+                Row {
+                    visible: !MockState.isCaseta
+                    spacing: 4
+                    AppIcon { name: "droplet"; size: 13; color: Theme.consoleMuted; anchors.verticalCenter: parent.verticalCenter }
+                    Text {
+                        text: MockState.exteriorHumidity + "%"
+                        font.family: Theme.monoFamily
+                        font.pixelSize: 12
+                        color: Theme.consoleText
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                Row {
+                    visible: !MockState.isCaseta
+                    spacing: 4
+                    AppIcon { name: "sun"; size: 14; color: Theme.consoleMuted; anchors.verticalCenter: parent.verticalCenter }
+                    Text {
+                        text: MockState.exteriorRadiation + " W/m²"
+                        font.family: Theme.monoFamily
+                        font.pixelSize: 11
+                        color: Theme.consoleMuted
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                Row {
+                    spacing: 4
+                    AppIcon { name: "clock"; size: 13; color: Theme.consoleMuted; anchors.verticalCenter: parent.verticalCenter }
+                    Text {
+                        text: MockState.clockText
+                        font.family: Theme.monoFamily
+                        font.pixelSize: 12
+                        font.bold: true
+                        color: Theme.consoleMuted
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
                 }
             }
         }

@@ -6,12 +6,18 @@ import "../theme"
 import "../state"
 import "../components"
 
-// C-03: Vista de Alarmas, Avisos e Histórico Auditable
-// - En Caseta (1024x600): enfoque directo en alarmas activas con botones táctiles >= 48px
-//   y botón desplegable para consultar las últimas incidencias.
-// - En Oficina (1920x1080): distribución en 2 columnas a altura completa (Alarmas activas | Histórico filtrable).
-Item {
+// C-03: Vista modular de Alarmas e Histórico Auditable
+// Usa SubTabBar ([ Activas | Histórico ]) en ambas plataformas para evitar sobrecarga visual y dar foco total.
+Rectangle {
     id: alarmsView
+    color: Theme.surface
+    border.color: Theme.borderStrong
+    border.width: 1
+    radius: Theme.radius
+
+    readonly property var filteredLogs: MockState.auditLog.length >= 0
+                                        ? (MockState.isCaseta ? MockState.auditLog.slice(0, 12) : MockState.filteredAuditLog())
+                                        : []
 
     function severityColor(sev) {
         if (sev === "crit") return Theme.crit
@@ -34,11 +40,18 @@ Item {
         return Theme.border
     }
 
+    function severityIcon(sev) {
+        if (sev === "crit") return "alert"
+        if (sev === "warn") return "warn"
+        if (sev === "sensor") return "sensor-off"
+        return "check"
+    }
+
     function stateLabel(st) {
         if (st === "activa_no_reconocida") return "Sin reconocer"
         if (st === "prealerta_activa") return "Pre-alerta"
         if (st === "activa_reconocida") return "Reconocida"
-        if (st === "resuelta_no_reconocida") return "Normalizada · Revisar"
+        if (st === "resuelta_no_reconocida") return "Revisar"
         return "Activa"
     }
 
@@ -51,13 +64,13 @@ Item {
     }
 
     function jumpText(alarm) {
-        if (!alarm) return "Ir al control"
+        if (!alarm) return "Ir"
         var isIrr = alarm.code.indexOf("bomba") === 0 || alarm.code.indexOf("agua") === 0
-        if (MockState.isCaseta && isIrr) return "Ir a Riego Inv. " + alarm.ghId
-        return "Ir a Inv. " + alarm.ghId
+        if (MockState.isCaseta && isIrr) return "Riego Inv. " + alarm.ghId
+        return "Inv. " + alarm.ghId
     }
 
-    // Tarjeta reutilizable de alarma activa / pendiente
+    // Tarjeta limpia de alarma activa / pendiente
     component AlarmCard: Rectangle {
         id: card
         required property var alarmData
@@ -66,13 +79,12 @@ Item {
         readonly property bool canAck: alarmData.state !== "activa_reconocida"
 
         width: ListView.view ? ListView.view.width : 400
-        implicitHeight: cardRow.implicitHeight + (MockState.isCaseta ? 24 : 22)
+        implicitHeight: cardRow.implicitHeight + (MockState.isCaseta ? 22 : 20)
         color: Theme.surface
         border.color: alarmsView.severityBorder(card.alarmData.severity)
         border.width: 1
         radius: Theme.radius
 
-        // Franja izquierda codificada por severidad
         Rectangle {
             anchors.left: parent.left
             anchors.top: parent.top
@@ -86,15 +98,31 @@ Item {
             anchors.fill: parent
             anchors.leftMargin: 16
             anchors.rightMargin: 14
-            anchors.topMargin: 11
-            anchors.bottomMargin: 11
+            anchors.topMargin: 10
+            anchors.bottomMargin: 10
             spacing: 12
+
+            Rectangle {
+                Layout.preferredWidth: 38
+                Layout.preferredHeight: 38
+                Layout.alignment: Qt.AlignVCenter
+                radius: Theme.radiusSm
+                color: alarmsView.severityBg(card.alarmData.severity)
+                border.color: alarmsView.severityBorder(card.alarmData.severity)
+                border.width: 1
+
+                AppIcon {
+                    anchors.centerIn: parent
+                    name: alarmsView.severityIcon(card.alarmData.severity)
+                    size: 20
+                    color: alarmsView.severityColor(card.alarmData.severity)
+                }
+            }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 5
+                spacing: 4
 
-                // Cabecera: Título + Invernadero + Badge de estado
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
@@ -108,9 +136,9 @@ Item {
                     }
 
                     Text {
-                        text: "·  " + card.alarmData.ghName
+                        text: "· " + card.alarmData.ghName
                         font.family: Theme.fontFamily
-                        font.pixelSize: 14
+                        font.pixelSize: 13
                         font.bold: true
                         color: Theme.text
                         elide: Text.ElideRight
@@ -123,18 +151,17 @@ Item {
                     }
                 }
 
-                // Lectura numérica destacada + detalle técnico
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: 8
 
                     Rectangle {
                         color: alarmsView.severityBg(card.alarmData.severity)
                         border.color: alarmsView.severityBorder(card.alarmData.severity)
                         border.width: 1
                         radius: 2
-                        implicitHeight: 24
-                        implicitWidth: valTxt.implicitWidth + 12
+                        implicitHeight: 22
+                        implicitWidth: valTxt.implicitWidth + 10
 
                         Text {
                             id: valTxt
@@ -150,23 +177,27 @@ Item {
                     Text {
                         text: card.alarmData.detail
                         font.family: Theme.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: 12
                         color: Theme.textSecondary
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
                     }
                 }
 
-                // Metadatos temporales (visibles en Oficina para auditoría)
                 RowLayout {
                     visible: !MockState.isCaseta
-                    spacing: 14
+                    spacing: 12
 
-                    Text {
-                        text: "Inicio: " + card.alarmData.startTime
-                        font.family: Theme.monoFamily
-                        font.pixelSize: 11
-                        color: Theme.textMuted
+                    Row {
+                        spacing: 4
+                        AppIcon { name: "clock"; size: 12; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
+                        Text {
+                            text: card.alarmData.startTime
+                            font.family: Theme.monoFamily
+                            font.pixelSize: 11
+                            color: Theme.textMuted
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
                     }
 
                     Text {
@@ -179,7 +210,6 @@ Item {
                 }
             }
 
-            // Acciones de la alarma (Silenciar/Revisar + Ir al control)
             RowLayout {
                 Layout.alignment: Qt.AlignVCenter
                 spacing: 8
@@ -188,8 +218,8 @@ Item {
                     id: cardAckBtn
                     visible: card.canAck
                     implicitHeight: MockState.isCaseta ? Theme.touchMin : 38
-                    leftPadding: 14
-                    rightPadding: 14
+                    leftPadding: 13
+                    rightPadding: 13
                     onClicked: MockState.acknowledgeAlarm(card.alarmData.code)
 
                     background: Rectangle {
@@ -199,22 +229,20 @@ Item {
                         border.width: 2
                     }
 
-                    contentItem: Text {
-                        text: card.isResolvedUnacked ? "Marcar revisada" : "Silenciar"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 13
-                        font.bold: true
+                    contentItem: ButtonLabel {
+                        iconName: card.isResolvedUnacked ? "check" : "bell-off"
+                        iconSize: 15
+                        text: card.isResolvedUnacked ? "Revisada" : "Silenciar"
+                        fontSize: 13
                         color: Theme.text
-                        verticalAlignment: Text.AlignVCenter
-                        horizontalAlignment: Text.AlignHCenter
                     }
                 }
 
                 Button {
                     id: cardJumpBtn
                     implicitHeight: MockState.isCaseta ? Theme.touchMin : 38
-                    leftPadding: 14
-                    rightPadding: 14
+                    leftPadding: 13
+                    rightPadding: 13
                     onClicked: MockState.jumpToAlarmControl(card.alarmData)
 
                     background: Rectangle {
@@ -224,72 +252,14 @@ Item {
                         border.width: 2
                     }
 
-                    contentItem: Text {
+                    contentItem: ButtonLabel {
+                        trailingIconName: "arrow-right"
+                        iconSize: 15
                         text: alarmsView.jumpText(card.alarmData)
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 13
-                        font.bold: true
+                        fontSize: 13
                         color: "#ffffff"
-                        verticalAlignment: Text.AlignVCenter
-                        horizontalAlignment: Text.AlignHCenter
                     }
                 }
-            }
-        }
-    }
-
-    // Estado vacío limpio cuando no hay alarmas activas
-    component EmptyAlarmsBox: Rectangle {
-        color: Theme.surfaceSubtle
-        border.color: Theme.okBorder
-        border.width: 1
-        radius: Theme.radius
-
-        ColumnLayout {
-            anchors.centerIn: parent
-            spacing: 8
-            width: Math.min(440, parent.width - 32)
-
-            Canvas {
-                Layout.preferredWidth: 36
-                Layout.preferredHeight: 36
-                Layout.alignment: Qt.AlignHCenter
-                onPaint: {
-                    var ctx = getContext("2d")
-                    ctx.clearRect(0, 0, width, height)
-                    ctx.strokeStyle = Theme.ok
-                    ctx.lineWidth = 2.4
-                    ctx.lineCap = "round"
-                    ctx.lineJoin = "round"
-                    ctx.beginPath()
-                    ctx.arc(18, 18, 15, 0, Math.PI * 2)
-                    ctx.stroke()
-                    ctx.beginPath()
-                    ctx.moveTo(11, 18.5)
-                    ctx.lineTo(15.8, 23.2)
-                    ctx.lineTo(25.5, 13)
-                    ctx.stroke()
-                }
-            }
-
-            Text {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                text: "Sin alarmas activas"
-                font.family: Theme.fontFamily
-                font.pixelSize: 17
-                font.bold: true
-                color: Theme.ok
-            }
-
-            Text {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                text: "Todos los invernaderos y sectores de riego operan dentro de los límites establecidos."
-                font.family: Theme.fontFamily
-                font.pixelSize: 13
-                color: Theme.textSecondary
             }
         }
     }
@@ -324,405 +294,222 @@ Item {
         }
     }
 
-    // =========================================================================
-    // DISEÑO CASETA (1024x600): columna única escueta + últimas incidencias opcionales
-    // =========================================================================
     ColumnLayout {
-        visible: MockState.isCaseta
         anchors.fill: parent
-        spacing: 10
+        spacing: 0
 
+        // Cabecera unificada con SubTabBar ([ Activas | Histórico ])
         Rectangle {
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            color: Theme.surface
-            border.color: Theme.border
-            border.width: 1
-            radius: Theme.radius
+            Layout.preferredHeight: MockState.isCaseta ? 60 : 54
+            color: Theme.surfaceSubtle
 
-            ColumnLayout {
+            RowLayout {
                 anchors.fill: parent
-                spacing: 0
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 12
 
-                // Cabecera del panel de Caseta
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 54
-                    color: Theme.surfaceSubtle
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 12
-                        spacing: 10
-
-                        Text {
-                            text: "ALARMAS Y AVISOS ACTIVOS"
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 14
-                            font.bold: true
-                            font.letterSpacing: 0.5
-                            color: Theme.text
+                SubTabBar {
+                    currentKey: MockState.alarmsSubTab
+                    buttonHeight: MockState.isCaseta ? 42 : 34
+                    tabs: [
+                        {
+                            key: "active",
+                            label: "Activas",
+                            icon: "bell",
+                            badgeCount: MockState.activeAlarms.length,
+                            badgeVariant: MockState.activeAlarms.length === 0
+                                          ? "neutral"
+                                          : MockState.activeAlarms[0].severity
+                        },
+                        {
+                            key: "history",
+                            label: MockState.isCaseta ? "Historial" : "Histórico auditable",
+                            icon: "list",
+                            badgeCount: MockState.auditLog.length,
+                            badgeVariant: "neutral"
                         }
-
-                        StatusBadge {
-                            text: MockState.activeAlarms.length === 0
-                                  ? "Normal"
-                                  : (MockState.activeAlarms.length + (MockState.activeAlarms.length === 1 ? " activa" : " activas"))
-                            variant: MockState.activeAlarms.length === 0
-                                     ? "ok"
-                                     : (MockState.activeAlarms[0].severity === "crit" ? "crit"
-                                        : (MockState.activeAlarms[0].severity === "sensor" ? "sensor" : "warn"))
-                        }
-
-                        Item { Layout.fillWidth: true }
-
-                        Button {
-                            id: histToggleBtn
-                            implicitHeight: 40
-                            leftPadding: 12
-                            rightPadding: 12
-                            onClicked: MockState.showCasetaHistory = !MockState.showCasetaHistory
-
-                            background: Rectangle {
-                                radius: Theme.radiusSm
-                                color: MockState.showCasetaHistory ? Theme.primarySoft : Theme.surface
-                                border.color: MockState.showCasetaHistory ? Theme.primaryBorder : Theme.borderStrong
-                                border.width: 1
-                            }
-
-                            contentItem: Text {
-                                text: MockState.showCasetaHistory ? "Ocultar últimas incidencias" : "Ver últimas incidencias"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 13
-                                font.bold: true
-                                color: MockState.showCasetaHistory ? Theme.primary : Theme.text
-                                verticalAlignment: Text.AlignVCenter
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: 1
-                        color: Theme.borderSubtle
-                    }
+                    ]
+                    onTabActivated: function(k) { MockState.alarmsSubTab = k }
                 }
 
-                // Cuerpo principal: lista de alarmas activas o estado vacío
-                Item {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.margins: 12
+                Item { Layout.fillWidth: true }
 
-                    EmptyAlarmsBox {
-                        visible: MockState.activeAlarms.length === 0
-                        anchors.fill: parent
-                    }
-
-                    ListView {
-                        visible: MockState.activeAlarms.length > 0
-                        anchors.fill: parent
-                        clip: true
-                        spacing: 10
-                        model: MockState.activeAlarms
-
-                        delegate: AlarmCard {
-                            required property var modelData
-                            alarmData: modelData
-                        }
-
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                    }
+                StatusBadge {
+                    text: MockState.activeAlarms.length === 0 ? "Sin alarmas" : (MockState.activeAlarms.length + " activas")
+                    variant: MockState.activeAlarms.length === 0
+                             ? "ok"
+                             : (MockState.activeAlarms[0].severity === "crit" ? "crit"
+                                : (MockState.activeAlarms[0].severity === "sensor" ? "sensor" : "warn"))
                 }
+            }
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: Theme.borderSubtle
             }
         }
 
-        // Panel desplegable de últimas incidencias en Caseta
-        Rectangle {
-            visible: MockState.showCasetaHistory
+        // =====================================================================
+        // SUBMÓDULO 1: ALARMAS ACTIVAS (100% foco sin ruido del historial)
+        // =====================================================================
+        Item {
+            visible: MockState.alarmsSubTab === "active"
             Layout.fillWidth: true
-            Layout.preferredHeight: 170
-            color: Theme.surface
-            border.color: Theme.border
-            border.width: 1
-            radius: Theme.radius
+            Layout.fillHeight: true
+            Layout.margins: 14
 
-            ColumnLayout {
+            // Estado vacío limpio
+            Rectangle {
+                visible: MockState.activeAlarms.length === 0
                 anchors.fill: parent
-                spacing: 0
+                color: Theme.surfaceSubtle
+                border.color: Theme.okBorder
+                border.width: 1
+                radius: Theme.radius
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 34
-                    color: Theme.surfaceSubtle
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: 8
+                    width: Math.min(420, parent.width - 32)
+
+                    AppIcon {
+                        Layout.alignment: Qt.AlignHCenter
+                        name: "check"
+                        size: 40
+                        color: Theme.ok
+                        strokeWidth: 2.2
+                    }
 
                     Text {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 14
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "ÚLTIMAS INCIDENCIAS REGISTRADAS"
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: "Sin alarmas activas"
                         font.family: Theme.fontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: 18
                         font.bold: true
-                        font.letterSpacing: 0.5
+                        color: Theme.ok
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: "Los 3 invernaderos operan dentro de rango."
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 13
                         color: Theme.textSecondary
                     }
-
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: 1
-                        color: Theme.borderSubtle
-                    }
-                }
-
-                ListView {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    model: MockState.auditLog.slice(0, 8)
-
-                    delegate: Rectangle {
-                        id: histRow
-                        required property var modelData
-                        required property int index
-                        width: ListView.view ? ListView.view.width : 400
-                        height: 32
-                        color: histRow.index % 2 === 0 ? Theme.surface : Theme.surfaceSubtle
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 14
-                            spacing: 10
-
-                            Text {
-                                Layout.preferredWidth: 112
-                                text: histRow.modelData.time
-                                font.family: Theme.monoFamily
-                                font.pixelSize: 12
-                                color: Theme.textMuted
-                            }
-
-                            Text {
-                                Layout.preferredWidth: 54
-                                text: "INV-0" + histRow.modelData.ghId
-                                font.family: Theme.monoFamily
-                                font.pixelSize: 12
-                                font.bold: true
-                                color: Theme.text
-                            }
-
-                            Text {
-                                Layout.preferredWidth: 74
-                                text: histRow.modelData.type.toUpperCase()
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 11
-                                font.bold: true
-                                color: histRow.modelData.severity === "crit" ? Theme.crit
-                                       : (histRow.modelData.severity === "warn" ? Theme.warn
-                                          : (histRow.modelData.severity === "sensor" ? Theme.sensor : Theme.primary))
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: histRow.modelData.desc
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 12
-                                color: Theme.textSecondary
-                                elide: Text.ElideRight
-                            }
-                        }
-                    }
-
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                 }
             }
-        }
-    }
 
-    // =========================================================================
-    // DISEÑO OFICINA (1920x1080): 2 columnas a altura completa (Activas | Auditoría)
-    // =========================================================================
-    RowLayout {
-        visible: !MockState.isCaseta
-        anchors.fill: parent
-        spacing: 14
-
-        // Columna izquierda: Alarmas activas y pendientes de revisión
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.preferredWidth: 115
-            color: Theme.surface
-            border.color: Theme.border
-            border.width: 1
-            radius: Theme.radius
-
-            ColumnLayout {
+            ListView {
+                visible: MockState.activeAlarms.length > 0
                 anchors.fill: parent
-                spacing: 0
+                clip: true
+                spacing: 10
+                model: MockState.activeAlarms
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 50
-                    color: Theme.surfaceSubtle
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 16
-                        anchors.rightMargin: 14
-                        spacing: 10
-
-                        Text {
-                            text: "ALARMAS ACTIVAS Y PENDIENTES DE REVISIÓN"
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 14
-                            font.bold: true
-                            font.letterSpacing: 0.5
-                            color: Theme.text
-                        }
-
-                        Item { Layout.fillWidth: true }
-
-                        StatusBadge {
-                            text: MockState.activeAlarms.length === 0
-                                  ? "0 activas"
-                                  : (MockState.activeAlarms.length + (MockState.activeAlarms.length === 1 ? " activa" : " activas"))
-                            variant: MockState.activeAlarms.length === 0
-                                     ? "ok"
-                                     : (MockState.activeAlarms[0].severity === "crit" ? "crit"
-                                        : (MockState.activeAlarms[0].severity === "sensor" ? "sensor" : "warn"))
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: 1
-                        color: Theme.borderSubtle
-                    }
+                delegate: AlarmCard {
+                    required property var modelData
+                    alarmData: modelData
                 }
 
-                Item {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.margins: 14
-
-                    EmptyAlarmsBox {
-                        visible: MockState.activeAlarms.length === 0
-                        anchors.fill: parent
-                    }
-
-                    ListView {
-                        visible: MockState.activeAlarms.length > 0
-                        anchors.fill: parent
-                        clip: true
-                        spacing: 10
-                        model: MockState.activeAlarms
-
-                        delegate: AlarmCard {
-                            required property var modelData
-                            alarmData: modelData
-                        }
-
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                    }
-                }
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
             }
         }
 
-        // Columna derecha: Histórico auditable filtrable
-        Rectangle {
+        // =====================================================================
+        // SUBMÓDULO 2: HISTÓRICO AUDITABLE (a ancho completo, con filtros en Oficina)
+        // =====================================================================
+        ColumnLayout {
+            visible: MockState.alarmsSubTab === "history"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.preferredWidth: 100
-            color: Theme.surface
-            border.color: Theme.border
-            border.width: 1
-            radius: Theme.radius
+            spacing: 0
 
-            ColumnLayout {
-                anchors.fill: parent
-                spacing: 0
+            // Barra de filtros (Oficina)
+            Rectangle {
+                visible: !MockState.isCaseta
+                Layout.fillWidth: true
+                Layout.preferredHeight: 46
+                color: Theme.surface
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 50
-                    color: Theme.surfaceSubtle
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    spacing: 6
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 16
-                        anchors.rightMargin: 14
-                        spacing: 8
+                    FilterChip { filterKey: "all"; chipLabel: "Todos" }
+                    FilterChip { filterKey: "alarms"; chipLabel: "Solo alarmas" }
+                    FilterChip { filterKey: "1"; chipLabel: "Inv. 1" }
+                    FilterChip { filterKey: "2"; chipLabel: "Inv. 2" }
+                    FilterChip { filterKey: "3"; chipLabel: "Inv. 3" }
 
-                        Text {
-                            text: "HISTÓRICO AUDITABLE DE EVENTOS"
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 14
-                            font.bold: true
-                            font.letterSpacing: 0.5
-                            color: Theme.text
-                        }
+                    Item { Layout.fillWidth: true }
 
-                        Item { Layout.fillWidth: true }
-
-                        Text {
-                            text: MockState.filteredAuditLog().length + " registros"
-                            font.family: Theme.monoFamily
-                            font.pixelSize: 12
-                            color: Theme.textMuted
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: 1
-                        color: Theme.borderSubtle
+                    Text {
+                        text: alarmsView.filteredLogs.length + " registros"
+                        font.family: Theme.monoFamily
+                        font.pixelSize: 12
+                        color: Theme.textMuted
                     }
                 }
 
-                // Barra de filtros
                 Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 44
-                    color: Theme.surface
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 1
+                    color: Theme.borderSubtle
+                }
+            }
 
-                    RowLayout {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 14
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 6
+            // Cabecera de tabla
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 32
+                color: Theme.surfaceSubtle
 
-                        FilterChip { filterKey: "all"; chipLabel: "Todos" }
-                        FilterChip { filterKey: "alarms"; chipLabel: "Solo alarmas" }
-                        FilterChip { filterKey: "1"; chipLabel: "Inv. 1" }
-                        FilterChip { filterKey: "2"; chipLabel: "Inv. 2" }
-                        FilterChip { filterKey: "3"; chipLabel: "Inv. 3" }
-                    }
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    spacing: 10
 
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: 1
-                        color: Theme.borderSubtle
-                    }
+                    Text { Layout.preferredWidth: 118; text: "HORA"; font.family: Theme.monoFamily; font.pixelSize: 11; font.bold: true; color: Theme.textMuted }
+                    Text { Layout.preferredWidth: 58; text: "INV."; font.family: Theme.monoFamily; font.pixelSize: 11; font.bold: true; color: Theme.textMuted }
+                    Text { Layout.preferredWidth: 82; text: "TIPO"; font.family: Theme.monoFamily; font.pixelSize: 11; font.bold: true; color: Theme.textMuted }
+                    Text { Layout.fillWidth: true; text: "EVENTO"; font.family: Theme.monoFamily; font.pixelSize: 11; font.bold: true; color: Theme.textMuted }
                 }
 
-                // Cabecera de tabla
                 Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 30
-                    color: Theme.surfaceSubtle
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 1
+                    color: Theme.border
+                }
+            }
+
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: alarmsView.filteredLogs
+
+                delegate: Rectangle {
+                    id: auditRow
+                    required property var modelData
+                    required property int index
+                    width: ListView.view ? ListView.view.width : 500
+                    implicitHeight: Math.max(38, descTxt.implicitHeight + 14)
+                    color: auditRow.index % 2 === 0 ? Theme.surface : Theme.surfaceSubtle
 
                     RowLayout {
                         anchors.fill: parent
@@ -732,38 +519,40 @@ Item {
 
                         Text {
                             Layout.preferredWidth: 118
-                            text: "HORA"
+                            text: auditRow.modelData.time
                             font.family: Theme.monoFamily
-                            font.pixelSize: 11
-                            font.bold: true
+                            font.pixelSize: 12
                             color: Theme.textMuted
                         }
 
                         Text {
-                            Layout.preferredWidth: 56
-                            text: "INV."
+                            Layout.preferredWidth: 58
+                            text: "INV-0" + auditRow.modelData.ghId
                             font.family: Theme.monoFamily
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.bold: true
-                            color: Theme.textMuted
+                            color: Theme.text
                         }
 
                         Text {
-                            Layout.preferredWidth: 80
-                            text: "TIPO"
-                            font.family: Theme.monoFamily
+                            Layout.preferredWidth: 82
+                            text: auditRow.modelData.type.toUpperCase()
+                            font.family: Theme.fontFamily
                             font.pixelSize: 11
                             font.bold: true
-                            color: Theme.textMuted
+                            color: auditRow.modelData.severity === "crit" ? Theme.crit
+                                   : (auditRow.modelData.severity === "warn" ? Theme.warn
+                                      : (auditRow.modelData.severity === "sensor" ? Theme.sensor : Theme.primary))
                         }
 
                         Text {
+                            id: descTxt
                             Layout.fillWidth: true
-                            text: "DESCRIPCIÓN DEL EVENTO"
-                            font.family: Theme.monoFamily
-                            font.pixelSize: 11
-                            font.bold: true
-                            color: Theme.textMuted
+                            text: auditRow.modelData.desc
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 13
+                            color: Theme.textSecondary
+                            wrapMode: Text.WordWrap
                         }
                     }
 
@@ -772,81 +561,11 @@ Item {
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         height: 1
-                        color: Theme.border
+                        color: Theme.borderSubtle
                     }
                 }
 
-                // Filas del histórico
-                ListView {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    model: MockState.filteredAuditLog()
-
-                    delegate: Rectangle {
-                        id: auditRow
-                        required property var modelData
-                        required property int index
-                        width: ListView.view ? ListView.view.width : 400
-                        implicitHeight: Math.max(38, descTxt.implicitHeight + 16)
-                        color: auditRow.index % 2 === 0 ? Theme.surface : Theme.surfaceSubtle
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 14
-                            spacing: 10
-
-                            Text {
-                                Layout.preferredWidth: 118
-                                text: auditRow.modelData.time
-                                font.family: Theme.monoFamily
-                                font.pixelSize: 12
-                                color: Theme.textMuted
-                            }
-
-                            Text {
-                                Layout.preferredWidth: 56
-                                text: "INV-0" + auditRow.modelData.ghId
-                                font.family: Theme.monoFamily
-                                font.pixelSize: 12
-                                font.bold: true
-                                color: Theme.text
-                            }
-
-                            Text {
-                                Layout.preferredWidth: 80
-                                text: auditRow.modelData.type.toUpperCase()
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 11
-                                font.bold: true
-                                color: auditRow.modelData.severity === "crit" ? Theme.crit
-                                       : (auditRow.modelData.severity === "warn" ? Theme.warn
-                                          : (auditRow.modelData.severity === "sensor" ? Theme.sensor : Theme.primary))
-                            }
-
-                            Text {
-                                id: descTxt
-                                Layout.fillWidth: true
-                                text: auditRow.modelData.desc
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 13
-                                color: Theme.textSecondary
-                                wrapMode: Text.WordWrap
-                            }
-                        }
-
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-                            height: 1
-                            color: Theme.borderSubtle
-                        }
-                    }
-
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                }
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
             }
         }
     }

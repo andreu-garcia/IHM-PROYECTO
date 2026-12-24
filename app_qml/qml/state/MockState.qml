@@ -35,6 +35,13 @@ QtObject {
     // Filtro de auditoría en C-03 Oficina: "all" | "alarms" | "1" | "2" | "3"
     property string auditFilter: "all"
     property bool showCasetaHistory: false
+    // Submódulos activos (evitan sobrecarga de información en una sola pantalla)
+    property string alarmsSubTab: "active"       // "active" | "history"
+    property string detailSubTab: "actuators"    // "actuators" | "activity"
+    property string programmingSubTab: "irrigation" // "irrigation" | "climate"
+    property string supervisionDockTab: "irrigation" // "irrigation" | "activity"
+    property bool supervisionDockExpanded: true
+    property bool trendsShowEvents: false
 
     // Estado de tendencias e históricos (C-04)
     property string trendRange: "24h"
@@ -122,7 +129,7 @@ QtObject {
     signal confirmRequested(string title, string message, string summary, string confirmLabel, string confirmTone, var callback)
 
     function commitGreenhouses(list) {
-        greenhouses = list
+        greenhouses = JSON.parse(JSON.stringify(list))
         recalcManualCount()
         revision = revision + 1
     }
@@ -215,7 +222,7 @@ QtObject {
 
     function setPlatform(plat) {
         platform = plat
-        if (plat === "caseta" && (currentView === "c04" || currentView === "c02")) {
+        if (plat === "caseta" && currentView === "c04") {
             currentView = "c01"
         }
     }
@@ -588,18 +595,15 @@ QtObject {
     function jumpToAlarmControl(alarm) {
         if (!alarm) return
         selectedGhId = alarm.ghId
+        focusGhId = alarm.ghId
         var isIrr = alarm.code.indexOf("bomba") === 0 || alarm.code.indexOf("agua") === 0
-        if (isCaseta) {
-            if (isIrr) {
-                navigate("c05", alarm.ghId)
-            } else {
-                focusGhId = alarm.ghId
-                navigate("c01", alarm.ghId)
-            }
+        if (isCaseta && isIrr) {
+            navigate("c05", alarm.ghId)
         } else {
+            detailSubTab = "actuators"
             navigate("c02", alarm.ghId)
         }
-        toastRequested("Acceso contextual a Invernadero " + alarm.ghId + " (RF-16)")
+        toastRequested("Acceso directo a Invernadero " + alarm.ghId)
     }
 
     function sortAlarms(list) {

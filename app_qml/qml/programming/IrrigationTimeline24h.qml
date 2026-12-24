@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../theme"
 import "../state"
+import "../components"
 
 // Cronograma visual de 24 horas para verificar que no existen solapamientos entre los 6 sectores
 Rectangle {
@@ -44,8 +45,10 @@ Rectangle {
 
         RowLayout {
             Layout.fillWidth: true
+            spacing: 6
+            AppIcon { name: "clock"; size: 13; color: Theme.primary }
             Text {
-                text: "CRONOGRAMA GLOBAL DE RIEGO (24 H — SIN SOLAPAMIENTOS)"
+                text: "CRONOGRAMA 24 H"
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
                 font.bold: true
@@ -54,7 +57,7 @@ Rectangle {
             }
             Item { Layout.fillWidth: true }
             Text {
-                text: "Verde: Inv. " + tl.highlightGhId + " · Gris: otros recintos"
+                text: "Verde: Inv. " + tl.highlightGhId + " · Gris: otros"
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
                 color: Theme.textMuted

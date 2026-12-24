@@ -2,12 +2,24 @@ import QtQuick
 import QtQuick.Layouts
 import "../theme"
 
+// Etiqueta de estado con codificación redundante (color + icono geométrico + texto corto, RNF-02)
 Rectangle {
     id: badge
     property string text: "Correcto"
     // "ok" | "warn" | "crit" | "sensor" | "manual" | "neutral"
     property string variant: "neutral"
     property bool showDot: true
+    property string iconName: ""
+
+    readonly property string resolvedIcon: {
+        if (iconName.length > 0) return iconName
+        if (variant === "ok") return "check"
+        if (variant === "warn") return "warn"
+        if (variant === "crit") return "alert"
+        if (variant === "sensor") return "sensor-off"
+        if (variant === "manual") return "hand"
+        return ""
+    }
 
     readonly property color bgColor: {
         if (variant === "ok") return Theme.okBg
@@ -37,21 +49,21 @@ Rectangle {
     color: bgColor
     border.color: bdColor
     border.width: 1
-    radius: 2
+    radius: 3
     implicitHeight: 24
-    implicitWidth: row.implicitWidth + 16
+    implicitWidth: row.implicitWidth + 14
 
     RowLayout {
         id: row
         anchors.centerIn: parent
         spacing: 5
 
-        Rectangle {
-            visible: badge.showDot
-            Layout.preferredWidth: 7
-            Layout.preferredHeight: 7
-            radius: 1
+        AppIcon {
+            visible: badge.showDot && badge.resolvedIcon.length > 0
+            name: badge.resolvedIcon
+            size: 13
             color: badge.fgColor
+            strokeWidth: 2.0
         }
 
         Text {

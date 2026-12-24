@@ -5,734 +5,760 @@ import QtQuick.Layouts
 import "../theme"
 import "../state"
 import "../components"
+import "../trends"
+import "../programming"
 
-// C-02: Vista de Detalle y Control Remoto de Invernadero (Oficina)
+// C-02: Vista de Detalle Individual (Nivel 2 bajo GreenhouseTabs)
+// - Caseta (1024x600): delega en GreenhouseDetailCaseta (1 invernadero a pantalla completa con botones >= 48px).
+// - Oficina (1920x1080): sensores + riego rápido | submódulos Actuadores / Actividad (sin saturación).
 ColumnLayout {
     id: detailView
-    spacing: 10
+    spacing: 0
 
     readonly property var gh: MockState.revision >= 0 ? MockState.getGh(MockState.selectedGhId) : MockState.greenhouses[0]
     readonly property var statusInfo: MockState.getGhStatus(gh)
+    readonly property var ghLogs: MockState.auditLog.length >= 0 ? MockState.logsForGh(gh.id) : []
 
-    // Barra superior de navegación y selección de invernadero
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 8
-
-        Button {
-            id: backBtn
-            implicitHeight: 34
-            leftPadding: 12
-            rightPadding: 12
-            onClicked: MockState.navigate("c01")
-
-            background: Rectangle {
-                radius: Theme.radiusSm
-                color: backBtn.down ? Theme.surfaceRecessed : Theme.surface
-                border.color: Theme.borderStrong
-                border.width: 1
-            }
-            contentItem: Text {
-                text: "Volver"
-                font.family: Theme.fontFamily
-                font.pixelSize: 12
-                font.bold: true
-                color: Theme.text
-                verticalAlignment: Text.AlignVCenter
-            }
-        }
-
-        Repeater {
-            model: MockState.greenhouses
-
-            delegate: Button {
-                id: ghTabBtn
-                required property var modelData
-                readonly property bool selected: ghTabBtn.modelData.id === detailView.gh.id
-                implicitHeight: 34
-                leftPadding: 12
-                rightPadding: 12
-                onClicked: MockState.navigate("c02", ghTabBtn.modelData.id)
-
-                background: Rectangle {
-                    radius: Theme.radiusSm
-                    color: ghTabBtn.selected ? Theme.primary : (ghTabBtn.hovered ? Theme.surfaceRecessed : Theme.surface)
-                    border.color: ghTabBtn.selected ? Theme.primaryHover : Theme.borderStrong
-                    border.width: 1
-                }
-                contentItem: Text {
-                    text: ghTabBtn.modelData.name + " (" + ghTabBtn.modelData.crop + ")"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 12
-                    font.bold: true
-                    color: ghTabBtn.selected ? "#ffffff" : Theme.text
-                    verticalAlignment: Text.AlignVCenter
-                }
-            }
-        }
-
-        Item { Layout.fillWidth: true }
-
-        StatusBadge {
-            text: detailView.gh.crop + " · " + detailView.statusInfo.text
-            variant: detailView.statusInfo.variant
-        }
-
-        Button {
-            id: toProgBtn
-            implicitHeight: 34
-            leftPadding: 12
-            rightPadding: 12
-            onClicked: MockState.navigate("c05", detailView.gh.id)
-
-            background: Rectangle {
-                radius: Theme.radiusSm
-                color: toProgBtn.down ? Theme.surfaceRecessed : Theme.surface
-                border.color: Theme.borderStrong
-                border.width: 1
-            }
-            contentItem: Text {
-                text: "Programación"
-                font.family: Theme.fontFamily
-                font.pixelSize: 12
-                font.bold: true
-                color: Theme.text
-                verticalAlignment: Text.AlignVCenter
-            }
+    // Mismas pestañas consistentes (Resumen | Inv. 1 | Inv. 2 | Inv. 3)
+    GreenhouseTabs {
+        selectedId: detailView.gh.id
+        showOverviewTab: true
+        overviewLabel: "Resumen"
+        onTabSelected: function(tabId) {
+            if (tabId === 0) MockState.navigate("c01")
+            else MockState.navigate("c02", tabId)
         }
     }
 
-    // Aviso de seguridad de control remoto (RNF-04)
+    // Cuerpo de carpeta (Región Común)
     Rectangle {
         Layout.fillWidth: true
-        Layout.preferredHeight: 36
-        radius: Theme.radiusSm
-        color: Theme.primarySoft
-        border.color: Theme.primaryBorder
-        border.width: 1
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            width: 4
-            color: Theme.primary
-        }
-
-        Text {
-            anchors.left: parent.left
-            anchors.leftMargin: 14
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Control remoto desde oficina: cualquier accionamiento o cambio de modo solicitará confirmación por seguridad."
-            font.family: Theme.fontFamily
-            font.pixelSize: 12
-            font.bold: true
-            color: Theme.primaryHover
-        }
-    }
-
-    // Cuerpo en 2 columnas a altura completa
-    RowLayout {
-        Layout.fillWidth: true
         Layout.fillHeight: true
-        spacing: 12
+        Layout.topMargin: -2
+        color: Theme.surface
+        border.color: Theme.borderStrong
+        border.width: 1
+        radius: Theme.radius
 
-        // Columna izquierda: Sensores en tiempo real + Riego por sector
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.preferredWidth: 95
-            color: Theme.surface
-            border.color: Theme.border
-            border.width: 1
-            radius: Theme.radius
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 14
-                spacing: 10
-
-                Text {
-                    text: "SENSORES EN TIEMPO REAL"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 13
-                    font.bold: true
-                    font.letterSpacing: 0.4
-                    color: Theme.text
-                }
-
-                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
-
-                GridLayout {
-                    Layout.fillWidth: true
-                    columns: 2
-                    columnSpacing: 8
-                    rowSpacing: 8
-
-                    // Temperatura
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 74
-                        radius: Theme.radiusSm
-                        color: detailView.gh.tempValid ? Theme.surfaceSubtle : Theme.sensorBg
-                        border.color: detailView.gh.tempValid ? Theme.borderSubtle : Theme.sensorBorder
-                        border.width: 1
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 10
-                            spacing: 2
-                            Text {
-                                text: detailView.gh.tempValid ? "TEMPERATURA" : "SENSOR SIN DATOS"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 10
-                                font.bold: true
-                                color: detailView.gh.tempValid ? Theme.textMuted : Theme.sensor
-                            }
-                            Text {
-                                text: detailView.gh.tempValid ? (detailView.gh.temp.toFixed(1) + " °C") : "Sin lectura"
-                                font.family: Theme.monoFamily
-                                font.pixelSize: detailView.gh.tempValid ? 22 : 15
-                                font.bold: true
-                                color: detailView.gh.tempValid ? Theme.text : Theme.sensor
-                            }
-                            Text {
-                                text: detailView.gh.tempValid
-                                      ? ("Mín. calefacción: " + detailView.gh.setpoints.minHeat + " °C")
-                                      : ("Última: " + detailView.gh.lastValidTemp.toFixed(1) + " °C (" + detailView.gh.lastValidTime + ")")
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 11
-                                color: Theme.textMuted
-                            }
-                        }
-                    }
-
-                    // Humedad aire
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 74
-                        radius: Theme.radiusSm
-                        color: Theme.surfaceSubtle
-                        border.color: Theme.borderSubtle
-                        border.width: 1
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 10
-                            spacing: 2
-                            Text { text: "HUMEDAD AIRE"; font.family: Theme.fontFamily; font.pixelSize: 10; font.bold: true; color: Theme.textMuted }
-                            Text { text: detailView.gh.humidity + " %"; font.family: Theme.monoFamily; font.pixelSize: 22; font.bold: true; color: Theme.text }
-                            Text { text: "Máx. " + detailView.gh.setpoints.maxHum + " %"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.textMuted }
-                        }
-                    }
-
-                    // Radiación
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 74
-                        radius: Theme.radiusSm
-                        color: Theme.surfaceSubtle
-                        border.color: Theme.borderSubtle
-                        border.width: 1
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 10
-                            spacing: 2
-                            Text { text: "RADIACIÓN SOLAR"; font.family: Theme.fontFamily; font.pixelSize: 10; font.bold: true; color: Theme.textMuted }
-                            Text { text: detailView.gh.radiation + " W/m²"; font.family: Theme.monoFamily; font.pixelSize: 20; font.bold: true; color: Theme.text }
-                            Text { text: "Umbral mallas: " + detailView.gh.setpoints.shadeRad + " W/m²"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.textMuted }
-                        }
-                    }
-
-                    // Exterior
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 74
-                        radius: Theme.radiusSm
-                        color: Theme.surfaceSubtle
-                        border.color: Theme.borderSubtle
-                        border.width: 1
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 10
-                            spacing: 2
-                            Text { text: "CLIMA EXTERIOR"; font.family: Theme.fontFamily; font.pixelSize: 10; font.bold: true; color: Theme.textMuted }
-                            Text { text: MockState.exteriorTemp.toFixed(1) + " °C"; font.family: Theme.monoFamily; font.pixelSize: 22; font.bold: true; color: Theme.text }
-                            Text { text: "Humedad " + MockState.exteriorHumidity + " %"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.textMuted }
-                        }
-                    }
-                }
-
-                // Riego por sector
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 4
-                    Text {
-                        text: "RIEGO POR SECTOR"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 13
-                        font.bold: true
-                        font.letterSpacing: 0.4
-                        color: Theme.text
-                    }
-                    Item { Layout.fillWidth: true }
-                    StatusBadge {
-                        visible: detailView.gh.waterCut
-                        text: "Corte de agua"
-                        variant: "crit"
-                    }
-                }
-
-                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
-
-                Repeater {
-                    model: detailView.gh.sectors
-
-                    delegate: Rectangle {
-                        id: secBox
-                        required property var modelData
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 84
-                        radius: Theme.radiusSm
-                        color: Theme.surfaceSubtle
-                        border.color: Theme.border
-                        border.width: 1
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 10
-                            spacing: 8
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 6
-                                Text {
-                                    text: "Sector " + secBox.modelData.id
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 14
-                                    font.bold: true
-                                    color: Theme.text
-                                }
-                                StatusBadge {
-                                    visible: secBox.modelData.valveOpen
-                                    text: "Regando"
-                                    variant: "ok"
-                                }
-                                StatusBadge {
-                                    visible: secBox.modelData.programPaused
-                                    text: "Pausado"
-                                    variant: "warn"
-                                    showDot: false
-                                }
-                                Item { Layout.fillWidth: true }
-                                Text {
-                                    text: "Suelo " + secBox.modelData.soilHumidity + "% · Últ. " + secBox.modelData.lastIrrigation
-                                    font.family: Theme.monoFamily
-                                    font.pixelSize: 12
-                                    color: Theme.textSecondary
-                                }
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 8
-
-                                Button {
-                                    id: irrBtn
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 32
-                                    onClicked: MockState.forceQuickIrrigation(detailView.gh.id, secBox.modelData.id)
-
-                                    background: Rectangle {
-                                        radius: Theme.radiusSm
-                                        color: secBox.modelData.valveOpen
-                                               ? (irrBtn.down ? "#85151a" : Theme.crit)
-                                               : (irrBtn.down ? Theme.primaryHover : Theme.ok)
-                                    }
-                                    contentItem: Text {
-                                        text: secBox.modelData.valveOpen ? "Parar riego" : "Regar ahora"
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                        color: "#ffffff"
-                                        horizontalAlignment: Text.AlignHCenter
-                                        verticalAlignment: Text.AlignVCenter
-                                    }
-                                }
-
-                                Button {
-                                    id: pauseBtn
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 32
-                                    onClicked: MockState.togglePauseSectorProgram(detailView.gh.id, secBox.modelData.id)
-
-                                    background: Rectangle {
-                                        radius: Theme.radiusSm
-                                        color: pauseBtn.down ? Theme.surfaceRecessed : Theme.surface
-                                        border.color: Theme.borderStrong
-                                        border.width: 1
-                                    }
-                                    contentItem: Text {
-                                        text: secBox.modelData.programPaused ? "Reanudar programa" : "Pausar programa"
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                        color: Theme.text
-                                        horizontalAlignment: Text.AlignHCenter
-                                        verticalAlignment: Text.AlignVCenter
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Item { Layout.fillHeight: true }
-            }
+        // =====================================================================
+        // CASETA (1024x600): Detalle modular de un solo invernadero
+        // =====================================================================
+        GreenhouseDetailCaseta {
+            visible: MockState.isCaseta
+            anchors.fill: parent
+            anchors.margins: MockState.activeAlarms.length > 0 ? 10 : 12
+            gh: detailView.gh
         }
 
-        // Columna derecha: Equipos (actuadores) + Actividad reciente del invernadero
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.preferredWidth: 135
-            color: Theme.surface
-            border.color: Theme.border
-            border.width: 1
-            radius: Theme.radius
+        // =====================================================================
+        // OFICINA (1920x1080): Detalle limpio con submódulos Actuadores | Actividad
+        // =====================================================================
+        ColumnLayout {
+            visible: !MockState.isCaseta
+            anchors.fill: parent
+            anchors.margins: 14
+            spacing: 10
 
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 14
-                spacing: 10
+            // Franja compacta de seguridad remota (RNF-04) + accesos rápidos
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 40
+                radius: Theme.radiusSm
+                color: Theme.primarySoft
+                border.color: Theme.primaryBorder
+                border.width: 1
 
                 RowLayout {
-                    Layout.fillWidth: true
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 8
+                    spacing: 8
+
+                    AppIcon { name: "shield"; size: 17; color: Theme.primary }
+
                     Text {
-                        text: "EQUIPOS Y ACTUADORES"
+                        text: "Control remoto: los cambios requieren confirmación."
                         font.family: Theme.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: 12
                         font.bold: true
-                        font.letterSpacing: 0.4
-                        color: Theme.text
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: "Automático o Manual (confirmación remota activa)"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 11
-                        color: Theme.textMuted
-                    }
-                }
-
-                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
-
-                // 3 actuadores climáticos
-                Repeater {
-                    model: ["calefaccion", "ventanas", "mallas"]
-
-                    delegate: Rectangle {
-                        id: eqRow
-                        required property string modelData
-                        readonly property var act: detailView.gh.actuators[eqRow.modelData]
-                        readonly property bool isManual: act.mode === "manual"
-
+                        color: Theme.primaryHover
+                        elide: Text.ElideRight
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 56
-                        radius: Theme.radiusSm
-                        color: eqRow.isManual ? Theme.manualBg : Theme.surface
-                        border.color: eqRow.isManual ? Theme.manualBorder : Theme.borderSubtle
-                        border.width: 1
+                    }
 
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 10
+                    StatusBadge {
+                        text: detailView.gh.crop + " · " + detailView.statusInfo.text
+                        variant: detailView.statusInfo.variant
+                    }
 
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 2
-                                Text {
-                                    text: eqRow.act.label
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 14
-                                    font.bold: true
-                                    color: Theme.text
-                                }
-                                RowLayout {
-                                    spacing: 6
-                                    Rectangle {
-                                        Layout.preferredWidth: 8
-                                        Layout.preferredHeight: 8
-                                        radius: 1
-                                        color: eqRow.act.on ? Theme.activeEq : Theme.borderStrong
-                                    }
-                                    Text {
-                                        text: eqRow.act.on ? eqRow.act.onText : eqRow.act.offText
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 12
-                                        font.bold: eqRow.act.on
-                                        color: eqRow.act.on ? Theme.activeEq : Theme.textSecondary
-                                    }
-                                    StatusBadge {
-                                        visible: eqRow.isManual
-                                        text: "Manual"
-                                        variant: "manual"
-                                        showDot: false
-                                    }
-                                }
-                            }
+                    Button {
+                        id: toTrendsBtn
+                        implicitHeight: 28
+                        leftPadding: 10
+                        rightPadding: 10
+                        onClicked: MockState.navigate("c04", detailView.gh.id)
+                        background: Rectangle {
+                            radius: Theme.radiusSm
+                            color: toTrendsBtn.down ? Theme.surfaceRecessed : Theme.surface
+                            border.color: Theme.borderStrong
+                            border.width: 1
+                        }
+                        contentItem: ButtonLabel {
+                            iconName: "chart"
+                            iconSize: 14
+                            text: "Tendencias"
+                            fontSize: 11
+                            spacing: 5
+                            color: Theme.text
+                        }
+                    }
 
-                            // Selector Auto / Manual
-                            Row {
-                                spacing: 0
-
-                                Button {
-                                    id: autoSeg
-                                    implicitHeight: 34
-                                    leftPadding: 12
-                                    rightPadding: 12
-                                    onClicked: MockState.requestActuatorMode(detailView.gh.id, eqRow.modelData, "auto")
-                                    background: Rectangle {
-                                        color: !eqRow.isManual ? Theme.primary : Theme.surface
-                                        border.color: !eqRow.isManual ? Theme.primaryHover : Theme.borderStrong
-                                        border.width: 1
-                                    }
-                                    contentItem: Text {
-                                        text: "Auto"
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                        color: !eqRow.isManual ? "#ffffff" : Theme.text
-                                        verticalAlignment: Text.AlignVCenter
-                                    }
-                                }
-
-                                Button {
-                                    id: manSeg
-                                    implicitHeight: 34
-                                    leftPadding: 12
-                                    rightPadding: 12
-                                    onClicked: MockState.requestActuatorMode(detailView.gh.id, eqRow.modelData, "manual")
-                                    background: Rectangle {
-                                        color: eqRow.isManual ? Theme.manual : Theme.surface
-                                        border.color: eqRow.isManual ? Theme.manual : Theme.borderStrong
-                                        border.width: 1
-                                    }
-                                    contentItem: Text {
-                                        text: "Manual"
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                        color: eqRow.isManual ? "#ffffff" : Theme.text
-                                        verticalAlignment: Text.AlignVCenter
-                                    }
-                                }
-                            }
-
-                            // Botón Encender/Apagar
-                            Button {
-                                id: actToggleBtn
-                                Layout.preferredWidth: 102
-                                Layout.preferredHeight: 34
-                                onClicked: MockState.requestActuatorToggle(detailView.gh.id, eqRow.modelData)
-
-                                background: Rectangle {
-                                    radius: Theme.radiusSm
-                                    color: eqRow.act.on
-                                           ? (actToggleBtn.down ? "#85151a" : Theme.crit)
-                                           : (actToggleBtn.down ? Theme.primaryHover : Theme.primary)
-                                }
-                                contentItem: Text {
-                                    text: eqRow.act.on ? eqRow.act.offVerb : eqRow.act.onVerb
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 12
-                                    font.bold: true
-                                    color: "#ffffff"
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-                            }
+                    Button {
+                        id: toProgBtn
+                        implicitHeight: 28
+                        leftPadding: 10
+                        rightPadding: 10
+                        onClicked: MockState.navigate("c05", detailView.gh.id)
+                        background: Rectangle {
+                            radius: Theme.radiusSm
+                            color: toProgBtn.down ? Theme.surfaceRecessed : Theme.surface
+                            border.color: Theme.borderStrong
+                            border.width: 1
+                        }
+                        contentItem: ButtonLabel {
+                            iconName: "calendar"
+                            iconSize: 14
+                            text: "Programar"
+                            fontSize: 11
+                            spacing: 5
+                            color: Theme.text
                         }
                     }
                 }
+            }
 
-                // Bomba de riego (selector 3 posiciones Parada | Automático | En marcha)
+            // Cuerpo en 2 columnas equilibradas
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 12
+
+                // Columna izquierda (~42%): Sensores esenciales + Riego por sector
                 Rectangle {
-                    id: pumpRow
-                    readonly property var bomba: detailView.gh.actuators.bomba
-                    readonly property string hoa: bomba.mode === "auto" ? "auto" : (bomba.on ? "on" : "off")
-                    readonly property bool isFault: detailView.gh.pumpFault
-
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 58
-                    radius: Theme.radiusSm
-                    color: pumpRow.isFault ? Theme.critBg : (pumpRow.hoa !== "auto" ? Theme.manualBg : Theme.surface)
-                    border.color: pumpRow.isFault ? Theme.critBorder : (pumpRow.hoa !== "auto" ? Theme.manualBorder : Theme.borderSubtle)
-                    border.width: 1
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 10
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-                            Text {
-                                text: "Bomba de riego"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 14
-                                font.bold: true
-                                color: Theme.text
-                            }
-                            Text {
-                                text: pumpRow.isFault ? "Averiada (sin impulsión)"
-                                      : (pumpRow.hoa === "on" ? "En marcha (manual)"
-                                         : (pumpRow.hoa === "off" ? "Parada (bloqueo manual)"
-                                            : (pumpRow.bomba.on ? "Impulsando agua (Auto)" : "En espera (Auto)")))
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 12
-                                color: pumpRow.isFault ? Theme.crit : Theme.textSecondary
-                            }
-                        }
-
-                        Row {
-                            spacing: 4
-
-                            Button {
-                                implicitHeight: 34
-                                leftPadding: 11
-                                rightPadding: 11
-                                onClicked: MockState.setPumpHOA(detailView.gh.id, "off")
-                                background: Rectangle {
-                                    radius: Theme.radiusSm
-                                    color: pumpRow.hoa === "off" ? Theme.crit : Theme.surface
-                                    border.color: pumpRow.hoa === "off" ? Theme.crit : Theme.borderStrong
-                                    border.width: 1
-                                }
-                                contentItem: Text {
-                                    text: "Parada"
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 12
-                                    font.bold: true
-                                    color: pumpRow.hoa === "off" ? "#ffffff" : Theme.text
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-                            }
-
-                            Button {
-                                implicitHeight: 34
-                                leftPadding: 11
-                                rightPadding: 11
-                                onClicked: MockState.setPumpHOA(detailView.gh.id, "auto")
-                                background: Rectangle {
-                                    radius: Theme.radiusSm
-                                    color: pumpRow.hoa === "auto" ? Theme.primary : Theme.surface
-                                    border.color: pumpRow.hoa === "auto" ? Theme.primaryHover : Theme.borderStrong
-                                    border.width: 1
-                                }
-                                contentItem: Text {
-                                    text: "Automático"
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 12
-                                    font.bold: true
-                                    color: pumpRow.hoa === "auto" ? "#ffffff" : Theme.text
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-                            }
-
-                            Button {
-                                enabled: !pumpRow.isFault
-                                implicitHeight: 34
-                                leftPadding: 11
-                                rightPadding: 11
-                                onClicked: MockState.setPumpHOA(detailView.gh.id, "on")
-                                background: Rectangle {
-                                    radius: Theme.radiusSm
-                                    color: !parent.enabled ? Theme.surfaceRecessed
-                                           : (pumpRow.hoa === "on" ? Theme.activeEq : Theme.surface)
-                                    border.color: pumpRow.hoa === "on" ? Theme.activeEqHover : Theme.borderStrong
-                                    border.width: 1
-                                }
-                                contentItem: Text {
-                                    text: "En marcha"
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 12
-                                    font.bold: true
-                                    color: !parent.enabled ? Theme.textMuted
-                                           : (pumpRow.hoa === "on" ? "#ffffff" : Theme.text)
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Actividad reciente de este invernadero
-                Text {
-                    Layout.topMargin: 4
-                    text: "ACTIVIDAD RECIENTE — " + detailView.gh.name.toUpperCase()
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 12
-                    font.bold: true
-                    font.letterSpacing: 0.4
-                    color: Theme.text
-                }
-
-                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
-
-                ListView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    clip: true
-                    model: MockState.auditLog.length >= 0 ? MockState.logsForGh(detailView.gh.id) : []
+                    Layout.preferredWidth: 92
+                    color: Theme.surfaceSubtle
+                    border.color: Theme.border
+                    border.width: 1
+                    radius: Theme.radiusSm
 
-                    delegate: Rectangle {
-                        id: ghEvRow
-                        required property var modelData
-                        required property int index
-                        width: ListView.view ? ListView.view.width : 400
-                        height: 30
-                        color: ghEvRow.index % 2 === 0 ? Theme.surface : Theme.surfaceSubtle
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 10
 
                         RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 8
-                            spacing: 8
+                            spacing: 6
+                            AppIcon { name: "thermometer"; size: 16; color: Theme.primary }
                             Text {
-                                Layout.preferredWidth: 102
-                                text: ghEvRow.modelData.time
-                                font.family: Theme.monoFamily
-                                font.pixelSize: 11
-                                color: Theme.textMuted
-                            }
-                            Text {
-                                Layout.preferredWidth: 74
-                                text: ghEvRow.modelData.type.toUpperCase()
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 10
-                                font.bold: true
-                                color: ghEvRow.modelData.severity === "crit" ? Theme.crit
-                                       : (ghEvRow.modelData.severity === "warn" ? Theme.warn : Theme.primary)
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                text: ghEvRow.modelData.desc
+                                text: "SENSORES"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 12
-                                color: Theme.textSecondary
-                                elide: Text.ElideRight
+                                font.bold: true
+                                font.letterSpacing: 0.4
+                                color: Theme.text
+                            }
+                        }
+
+                        GridLayout {
+                            Layout.fillWidth: true
+                            columns: 2
+                            columnSpacing: 8
+                            rowSpacing: 8
+
+                            // Temperatura
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 74
+                                radius: Theme.radiusSm
+                                color: detailView.gh.tempValid ? Theme.surface : Theme.sensorBg
+                                border.color: detailView.gh.tempValid ? Theme.borderSubtle : Theme.sensorBorder
+                                border.width: 1
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 9
+                                    spacing: 2
+                                    RowLayout {
+                                        spacing: 5
+                                        AppIcon { name: detailView.gh.tempValid ? "thermometer" : "sensor-off"; size: 14; color: detailView.gh.tempValid ? Theme.primary : Theme.sensor }
+                                        Text {
+                                            text: detailView.gh.tempValid ? "TEMPERATURA" : "SIN DATOS"
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 10
+                                            font.bold: true
+                                            color: detailView.gh.tempValid ? Theme.textMuted : Theme.sensor
+                                        }
+                                    }
+                                    Text {
+                                        text: detailView.gh.tempValid ? (detailView.gh.temp.toFixed(1) + " °C") : "Sin lectura"
+                                        font.family: Theme.monoFamily
+                                        font.pixelSize: detailView.gh.tempValid ? 20 : 14
+                                        font.bold: true
+                                        color: detailView.gh.tempValid ? Theme.text : Theme.sensor
+                                    }
+                                    Text {
+                                        text: detailView.gh.tempValid
+                                              ? ("Rango " + detailView.gh.setpoints.minHeat + "–" + detailView.gh.setpoints.ventOpen + " °C")
+                                              : ("Últ.: " + detailView.gh.lastValidTemp.toFixed(1) + " °C (" + detailView.gh.lastValidTime + ")")
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 10
+                                        color: Theme.textMuted
+                                    }
+                                }
+                            }
+
+                            // Humedad aire
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 74
+                                radius: Theme.radiusSm
+                                color: Theme.surface
+                                border.color: Theme.borderSubtle
+                                border.width: 1
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 9
+                                    spacing: 2
+                                    RowLayout {
+                                        spacing: 5
+                                        AppIcon { name: "droplet"; size: 14; color: Theme.activeEq }
+                                        Text { text: "AIRE"; font.family: Theme.fontFamily; font.pixelSize: 10; font.bold: true; color: Theme.textMuted }
+                                    }
+                                    Text { text: detailView.gh.humidity + " %"; font.family: Theme.monoFamily; font.pixelSize: 20; font.bold: true; color: Theme.text }
+                                    Text { text: "Máx. " + detailView.gh.setpoints.maxHum + " %"; font.family: Theme.fontFamily; font.pixelSize: 10; color: Theme.textMuted }
+                                }
+                            }
+
+                            // Radiación
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 74
+                                radius: Theme.radiusSm
+                                color: Theme.surface
+                                border.color: Theme.borderSubtle
+                                border.width: 1
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 9
+                                    spacing: 2
+                                    RowLayout {
+                                        spacing: 5
+                                        AppIcon { name: "sun"; size: 14; color: Theme.warn }
+                                        Text { text: "RADIACIÓN"; font.family: Theme.fontFamily; font.pixelSize: 10; font.bold: true; color: Theme.textMuted }
+                                    }
+                                    Text { text: detailView.gh.radiation + " W/m²"; font.family: Theme.monoFamily; font.pixelSize: 18; font.bold: true; color: Theme.text }
+                                    Text { text: "Mallas > " + detailView.gh.setpoints.shadeRad + " W/m²"; font.family: Theme.fontFamily; font.pixelSize: 10; color: Theme.textMuted }
+                                }
+                            }
+
+                            // Evolución 24h suelo (sustituye la caja redundante de Clima Exterior)
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 74
+                                radius: Theme.radiusSm
+                                color: Theme.surface
+                                border.color: Theme.borderSubtle
+                                border.width: 1
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 9
+                                    spacing: 4
+                                    RowLayout {
+                                        spacing: 5
+                                        AppIcon { name: "chart"; size: 14; color: Theme.primary }
+                                        Text { text: "SUELO 24 H (N/S)"; font.family: Theme.fontFamily; font.pixelSize: 10; font.bold: true; color: Theme.textMuted }
+                                    }
+                                    SparklineCanvas {
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        ghId: detailView.gh.id
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
+
+                        // Riego rápido por sector
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            AppIcon { name: "droplet"; size: 16; color: Theme.activeEq }
+                            Text {
+                                text: "RIEGO POR SECTOR"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 12
+                                font.bold: true
+                                font.letterSpacing: 0.4
+                                color: Theme.text
+                            }
+                            Item { Layout.fillWidth: true }
+                            StatusBadge {
+                                visible: detailView.gh.waterCut
+                                text: "Sin agua"
+                                variant: "crit"
+                            }
+                        }
+
+                        Repeater {
+                            model: detailView.gh.sectors
+
+                            delegate: Rectangle {
+                                id: secBox
+                                required property var modelData
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 82
+                                radius: Theme.radiusSm
+                                color: Theme.surface
+                                border.color: secBox.modelData.valveOpen ? Theme.okBorder : Theme.borderSubtle
+                                border.width: 1
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    spacing: 8
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 6
+                                        Text {
+                                            text: "Sector " + secBox.modelData.id
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 13
+                                            font.bold: true
+                                            color: Theme.text
+                                        }
+                                        StatusBadge {
+                                            visible: secBox.modelData.valveOpen
+                                            text: "Regando"
+                                            variant: "ok"
+                                        }
+                                        StatusBadge {
+                                            visible: secBox.modelData.programPaused
+                                            text: "Pausado"
+                                            variant: "warn"
+                                            showDot: false
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                        Row {
+                                            spacing: 4
+                                            AppIcon { name: "soil"; size: 13; color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
+                                            Text {
+                                                text: secBox.modelData.soilHumidity + "%"
+                                                font.family: Theme.monoFamily
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                                color: Theme.text
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+                                        }
+                                        Row {
+                                            spacing: 4
+                                            AppIcon { name: "clock"; size: 12; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
+                                            Text {
+                                                text: secBox.modelData.lastIrrigation
+                                                font.family: Theme.monoFamily
+                                                font.pixelSize: 11
+                                                color: Theme.textMuted
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+
+                                        Button {
+                                            id: irrBtn
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 32
+                                            onClicked: MockState.forceQuickIrrigation(detailView.gh.id, secBox.modelData.id)
+
+                                            background: Rectangle {
+                                                radius: Theme.radiusSm
+                                                color: secBox.modelData.valveOpen
+                                                       ? (irrBtn.down ? "#85151a" : Theme.crit)
+                                                       : (irrBtn.down ? Theme.primaryHover : Theme.ok)
+                                            }
+                                            contentItem: ButtonLabel {
+                                                iconName: secBox.modelData.valveOpen ? "stop" : "play"
+                                                iconSize: 12
+                                                text: secBox.modelData.valveOpen ? "Parar" : "Regar"
+                                                fontSize: 12
+                                                color: "#ffffff"
+                                            }
+                                        }
+
+                                        Button {
+                                            id: pauseBtn
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 32
+                                            onClicked: MockState.togglePauseSectorProgram(detailView.gh.id, secBox.modelData.id)
+
+                                            background: Rectangle {
+                                                radius: Theme.radiusSm
+                                                color: pauseBtn.down ? Theme.surfaceRecessed : Theme.surfaceSubtle
+                                                border.color: Theme.borderStrong
+                                                border.width: 1
+                                            }
+                                            contentItem: ButtonLabel {
+                                                iconName: secBox.modelData.programPaused ? "play" : "pause"
+                                                iconSize: 12
+                                                text: secBox.modelData.programPaused ? "Reanudar" : "Pausar"
+                                                fontSize: 12
+                                                color: Theme.text
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Item { Layout.fillHeight: true }
+                    }
+                }
+
+                // Columna derecha (~58%): Submódulos [ Actuadores | Actividad ]
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: 132
+                    color: Theme.surfaceSubtle
+                    border.color: Theme.border
+                    border.width: 1
+                    radius: Theme.radiusSm
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 10
+
+                        // Selector de submódulo para evitar mezclar control y log
+                        RowLayout {
+                            Layout.fillWidth: true
+
+                            SubTabBar {
+                                currentKey: MockState.detailSubTab
+                                tabs: [
+                                    { key: "actuators", label: "Actuadores", icon: "sliders" },
+                                    { key: "activity",  label: "Actividad",  icon: "list", badgeCount: detailView.ghLogs.length, badgeVariant: "neutral" }
+                                ]
+                                onTabActivated: function(k) { MockState.detailSubTab = k }
+                            }
+
+                            Item { Layout.fillWidth: true }
+                        }
+
+                        // SUBMÓDULO 1: Actuadores (3 clima + bomba HOA)
+                        ColumnLayout {
+                            visible: MockState.detailSubTab === "actuators"
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 10
+
+                            Repeater {
+                                model: [
+                                    { key: "calefaccion", icon: "flame" },
+                                    { key: "ventanas",    icon: "window" },
+                                    { key: "mallas",      icon: "shade" }
+                                ]
+
+                                delegate: Rectangle {
+                                    id: eqRow
+                                    required property var modelData
+                                    readonly property var act: detailView.gh.actuators[eqRow.modelData.key]
+                                    readonly property bool isManual: act.mode === "manual"
+
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 62
+                                    radius: Theme.radiusSm
+                                    color: eqRow.isManual ? Theme.manualBg : Theme.surface
+                                    border.color: eqRow.isManual ? Theme.manualBorder : Theme.borderSubtle
+                                    border.width: 1
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 12
+                                        spacing: 10
+
+                                        Rectangle {
+                                            Layout.preferredWidth: 36
+                                            Layout.preferredHeight: 36
+                                            radius: Theme.radiusSm
+                                            color: eqRow.act.on ? Theme.activeEqSoft : Theme.surfaceSubtle
+                                            border.color: eqRow.act.on ? Theme.activeEqBorder : Theme.borderSubtle
+                                            border.width: 1
+
+                                            AppIcon {
+                                                anchors.centerIn: parent
+                                                name: eqRow.modelData.icon
+                                                size: 19
+                                                color: eqRow.act.on ? Theme.activeEq : Theme.textSecondary
+                                            }
+                                        }
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 2
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: eqRow.act.label
+                                                font.family: Theme.fontFamily
+                                                font.pixelSize: 14
+                                                font.bold: true
+                                                color: Theme.text
+                                            }
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 6
+                                                Rectangle {
+                                                    Layout.preferredWidth: 8
+                                                    Layout.preferredHeight: 8
+                                                    radius: 2
+                                                    color: eqRow.act.on ? Theme.activeEq : Theme.borderStrong
+                                                }
+                                                Text {
+                                                    text: eqRow.act.on ? eqRow.act.onText : eqRow.act.offText
+                                                    font.family: Theme.fontFamily
+                                                    font.pixelSize: 12
+                                                    font.bold: eqRow.act.on
+                                                    color: eqRow.act.on ? Theme.activeEq : Theme.textSecondary
+                                                }
+                                                StatusBadge {
+                                                    visible: eqRow.isManual
+                                                    text: "Manual"
+                                                    variant: "manual"
+                                                    showDot: false
+                                                }
+                                                Item { Layout.fillWidth: true }
+                                            }
+                                        }
+
+                                        // Selector Auto / Manual
+                                        Row {
+                                            spacing: 0
+
+                                            Button {
+                                                implicitHeight: 34
+                                                leftPadding: 11
+                                                rightPadding: 11
+                                                onClicked: MockState.requestActuatorMode(detailView.gh.id, eqRow.modelData.key, "auto")
+                                                background: Rectangle {
+                                                    color: !eqRow.isManual ? Theme.primary : Theme.surface
+                                                    border.color: !eqRow.isManual ? Theme.primaryHover : Theme.borderStrong
+                                                    border.width: 1
+                                                }
+                                                contentItem: ButtonLabel {
+                                                    iconName: "auto"
+                                                    iconSize: 13
+                                                    text: "Auto"
+                                                    fontSize: 12
+                                                    spacing: 5
+                                                    color: !eqRow.isManual ? "#ffffff" : Theme.text
+                                                    iconColor: !eqRow.isManual ? "#ffffff" : Theme.textSecondary
+                                                }
+                                            }
+
+                                            Button {
+                                                implicitHeight: 34
+                                                leftPadding: 11
+                                                rightPadding: 11
+                                                onClicked: MockState.requestActuatorMode(detailView.gh.id, eqRow.modelData.key, "manual")
+                                                background: Rectangle {
+                                                    color: eqRow.isManual ? Theme.manual : Theme.surface
+                                                    border.color: eqRow.isManual ? Theme.manual : Theme.borderStrong
+                                                    border.width: 1
+                                                }
+                                                contentItem: ButtonLabel {
+                                                    iconName: "hand"
+                                                    iconSize: 13
+                                                    text: "Manual"
+                                                    fontSize: 12
+                                                    spacing: 5
+                                                    color: eqRow.isManual ? "#ffffff" : Theme.text
+                                                    iconColor: eqRow.isManual ? "#ffffff" : Theme.textSecondary
+                                                }
+                                            }
+                                        }
+
+                                        // Botón acción directa
+                                        Button {
+                                            id: actToggleBtn
+                                            Layout.preferredWidth: 110
+                                            Layout.preferredHeight: 34
+                                            onClicked: MockState.requestActuatorToggle(detailView.gh.id, eqRow.modelData.key)
+
+                                            background: Rectangle {
+                                                radius: Theme.radiusSm
+                                                color: eqRow.act.on
+                                                       ? (actToggleBtn.down ? "#85151a" : Theme.crit)
+                                                       : (actToggleBtn.down ? Theme.primaryHover : Theme.primary)
+                                            }
+                                            contentItem: ButtonLabel {
+                                                iconName: eqRow.act.on ? "stop" : "play"
+                                                iconSize: 11
+                                                text: eqRow.act.on ? eqRow.act.offVerb : eqRow.act.onVerb
+                                                fontSize: 12
+                                                spacing: 5
+                                                color: "#ffffff"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Bomba de riego con componente PumpSelectorHOA unificado (Consistencia interna)
+                            Rectangle {
+                                id: pumpRow
+                                readonly property var bomba: detailView.gh.actuators.bomba
+                                readonly property string hoa: bomba.mode === "auto" ? "auto" : (bomba.on ? "on" : "off")
+                                readonly property bool isFault: detailView.gh.pumpFault
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 68
+                                radius: Theme.radiusSm
+                                color: pumpRow.isFault ? Theme.critBg : (pumpRow.hoa !== "auto" ? Theme.manualBg : Theme.surface)
+                                border.color: pumpRow.isFault ? Theme.critBorder : (pumpRow.hoa !== "auto" ? Theme.manualBorder : Theme.borderSubtle)
+                                border.width: 1
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 12
+                                    spacing: 10
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 36
+                                        Layout.preferredHeight: 36
+                                        radius: Theme.radiusSm
+                                        color: pumpRow.isFault ? Theme.critBg : (pumpRow.bomba.on ? Theme.activeEqSoft : Theme.surfaceSubtle)
+                                        border.color: pumpRow.isFault ? Theme.critBorder : (pumpRow.bomba.on ? Theme.activeEqBorder : Theme.borderSubtle)
+                                        border.width: 1
+
+                                        AppIcon {
+                                            anchors.centerIn: parent
+                                            name: "pump"
+                                            size: 19
+                                            color: pumpRow.isFault ? Theme.crit : (pumpRow.bomba.on ? Theme.activeEq : Theme.textSecondary)
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: "Bomba de riego"
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 14
+                                            font.bold: true
+                                            color: Theme.text
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: pumpRow.isFault ? "Averiada"
+                                                  : (pumpRow.hoa === "on" ? "Marcha manual"
+                                                     : (pumpRow.hoa === "off" ? "Parada manual"
+                                                        : (pumpRow.bomba.on ? "Impulsando (Auto)" : "En espera (Auto)")))
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 12
+                                            color: pumpRow.isFault ? Theme.crit : Theme.textSecondary
+                                        }
+                                    }
+
+                                    PumpSelectorHOA {
+                                        Layout.preferredWidth: 295
+                                        stateKey: pumpRow.hoa
+                                        faultBlocked: pumpRow.isFault
+                                        buttonHeight: 34
+                                        onChoiceSelected: function(choice) {
+                                            MockState.setPumpHOA(detailView.gh.id, choice)
+                                        }
+                                    }
+                                }
+                            }
+
+                            Item { Layout.fillHeight: true }
+                        }
+
+                        // SUBMÓDULO 2: Actividad del invernadero a pantalla limpia
+                        Rectangle {
+                            visible: MockState.detailSubTab === "activity"
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: Theme.radiusSm
+                            color: Theme.surface
+                            border.color: Theme.borderSubtle
+                            border.width: 1
+                            clip: true
+
+                            ListView {
+                                anchors.fill: parent
+                                clip: true
+                                model: detailView.ghLogs
+
+                                delegate: Rectangle {
+                                    id: ghEvRow
+                                    required property var modelData
+                                    required property int index
+                                    width: ListView.view ? ListView.view.width : 400
+                                    implicitHeight: Math.max(36, evDescTxt.implicitHeight + 14)
+                                    color: ghEvRow.index % 2 === 0 ? Theme.surface : Theme.surfaceSubtle
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 12
+                                        spacing: 10
+                                        Text {
+                                            Layout.preferredWidth: 102
+                                            text: ghEvRow.modelData.time
+                                            font.family: Theme.monoFamily
+                                            font.pixelSize: 11
+                                            color: Theme.textMuted
+                                        }
+                                        Text {
+                                            Layout.preferredWidth: 74
+                                            text: ghEvRow.modelData.type.toUpperCase()
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 10
+                                            font.bold: true
+                                            color: ghEvRow.modelData.severity === "crit" ? Theme.crit
+                                                   : (ghEvRow.modelData.severity === "warn" ? Theme.warn : Theme.primary)
+                                        }
+                                        Text {
+                                            id: evDescTxt
+                                            Layout.fillWidth: true
+                                            text: ghEvRow.modelData.desc
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 12
+                                            color: Theme.textSecondary
+                                            wrapMode: Text.WordWrap
+                                        }
+                                    }
+                                }
+
+                                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                             }
                         }
                     }
-
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                 }
             }
         }

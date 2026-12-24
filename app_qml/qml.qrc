@@ -5,6 +5,10 @@
         <file>qml/theme/Theme.qml</file>
         <file>qml/state/qmldir</file>
         <file>qml/state/MockState.qml</file>
+        <file>qml/components/AppIcon.qml</file>
+        <file>qml/components/ButtonLabel.qml</file>
+        <file>qml/components/GreenhouseTabs.qml</file>
+        <file>qml/components/SubTabBar.qml</file>
         <file>qml/components/TopBar.qml</file>
         <file>qml/components/StatusBadge.qml</file>
         <file>qml/components/ConfirmDialog.qml</file>
@@ -12,6 +16,7 @@
         <file>qml/alarms/AlarmsView.qml</file>
         <file>qml/supervision/ManualSwitch.qml</file>
         <file>qml/supervision/GreenhouseCardCaseta.qml</file>
+        <file>qml/supervision/GreenhouseDetailCaseta.qml</file>
         <file>qml/supervision/GreenhouseCardOficina.qml</file>
         <file>qml/supervision/SupervisionView.qml</file>
         <file>qml/supervision/GreenhouseDetailView.qml</file>

@@ -3,14 +3,15 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "../theme"
 import "../state"
+import "../components"
 
-// Selector industrial HOA de 3 posiciones para la bomba de riego: Parada | Automático | En marcha
+// Selector industrial HOA de 3 posiciones con iconos: Parada | Auto | Marcha
 Rectangle {
     id: hoa
     // "off" | "auto" | "on"
     property string stateKey: "auto"
     property bool faultBlocked: false
-    property int buttonHeight: MockState.isCaseta ? Theme.touchMin : 38
+    property int buttonHeight: MockState.isCaseta ? Theme.touchMin : 36
     signal choiceSelected(string choice)
 
     implicitHeight: buttonHeight + 6
@@ -30,8 +31,8 @@ Rectangle {
             id: offBtn
             Layout.fillWidth: true
             Layout.preferredHeight: hoa.buttonHeight
-            leftPadding: 14
-            rightPadding: 14
+            leftPadding: 12
+            rightPadding: 12
             onClicked: hoa.choiceSelected("off")
 
             background: Rectangle {
@@ -43,14 +44,12 @@ Rectangle {
                 border.width: 1
             }
 
-            contentItem: Text {
+            contentItem: ButtonLabel {
+                iconName: "stop"
+                iconSize: 13
                 text: "Parada"
-                font.family: Theme.fontFamily
-                font.pixelSize: MockState.isCaseta ? 13 : 12
-                font.bold: true
+                fontSize: MockState.isCaseta ? 13 : 12
                 color: hoa.stateKey === "off" ? "#ffffff" : Theme.textSecondary
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
             }
         }
 
@@ -58,8 +57,8 @@ Rectangle {
             id: autoBtn
             Layout.fillWidth: true
             Layout.preferredHeight: hoa.buttonHeight
-            leftPadding: 14
-            rightPadding: 14
+            leftPadding: 12
+            rightPadding: 12
             onClicked: hoa.choiceSelected("auto")
 
             background: Rectangle {
@@ -71,14 +70,12 @@ Rectangle {
                 border.width: 1
             }
 
-            contentItem: Text {
-                text: "Automático"
-                font.family: Theme.fontFamily
-                font.pixelSize: MockState.isCaseta ? 13 : 12
-                font.bold: true
+            contentItem: ButtonLabel {
+                iconName: "auto"
+                iconSize: 14
+                text: "Auto"
+                fontSize: MockState.isCaseta ? 13 : 12
                 color: hoa.stateKey === "auto" ? "#ffffff" : Theme.textSecondary
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
             }
         }
 
@@ -87,8 +84,8 @@ Rectangle {
             enabled: !hoa.faultBlocked
             Layout.fillWidth: true
             Layout.preferredHeight: hoa.buttonHeight
-            leftPadding: 14
-            rightPadding: 14
+            leftPadding: 12
+            rightPadding: 12
             onClicked: hoa.choiceSelected("on")
 
             background: Rectangle {
@@ -101,15 +98,13 @@ Rectangle {
                 border.width: 1
             }
 
-            contentItem: Text {
-                text: "En marcha"
-                font.family: Theme.fontFamily
-                font.pixelSize: MockState.isCaseta ? 13 : 12
-                font.bold: true
+            contentItem: ButtonLabel {
+                iconName: "play"
+                iconSize: 13
+                text: "Marcha"
+                fontSize: MockState.isCaseta ? 13 : 12
                 color: !onBtn.enabled ? Theme.textMuted
                        : (hoa.stateKey === "on" ? "#ffffff" : Theme.textSecondary)
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
             }
         }
     }

@@ -8,7 +8,7 @@ Dialog {
     id: dlg
     modal: true
     anchors.centerIn: parent
-    width: Math.min(480, parent ? parent.width - 32 : 460)
+    width: Math.min(470, parent ? parent.width - 32 : 450)
     padding: 0
     closePolicy: Popup.CloseOnEscape
 
@@ -31,7 +31,7 @@ Dialog {
             anchors.right: parent.right
             anchors.top: parent.top
             height: 4
-            color: Theme.warn
+            color: dlg.confirmColor
         }
     }
 
@@ -40,18 +40,30 @@ Dialog {
 
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 48
+            Layout.preferredHeight: 50
             color: Theme.surfaceSubtle
 
-            Text {
-                anchors.left: parent.left
+            RowLayout {
+                anchors.fill: parent
                 anchors.leftMargin: 16
-                anchors.verticalCenter: parent.verticalCenter
-                text: dlg.dialogTitle
-                font.family: Theme.fontFamily
-                font.pixelSize: 15
-                font.bold: true
-                color: Theme.text
+                anchors.rightMargin: 16
+                spacing: 10
+
+                AppIcon {
+                    name: dlg.confirmColor === Theme.crit ? "alert" : "shield"
+                    size: 20
+                    color: dlg.confirmColor
+                }
+
+                Text {
+                    text: dlg.dialogTitle
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 15
+                    font.bold: true
+                    color: Theme.text
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
             }
 
             Rectangle {
@@ -156,14 +168,12 @@ Dialog {
                         border.color: Qt.darker(dlg.confirmColor, 1.2)
                         border.width: 2
                     }
-                    contentItem: Text {
+                    contentItem: ButtonLabel {
+                        iconName: "check"
+                        iconSize: 15
                         text: dlg.confirmLabel
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 13
-                        font.bold: true
+                        fontSize: 13
                         color: "#ffffff"
-                        verticalAlignment: Text.AlignVCenter
-                        horizontalAlignment: Text.AlignHCenter
                     }
                 }
             }
